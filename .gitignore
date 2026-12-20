@@ -1,0 +1,45 @@
+# Genomic data: never commit
+data/
+*.fastq
+*.fastq.gz
+*.fq
+*.fq.gz
+*.bam
+*.bai
+*.cram
+*.crai
+*.sam
+*.vcf
+*.vcf.gz
+*.vcf.gz.tbi
+*.vcf.gz.csi
+*.bcf
+*.g.vcf.gz
+*.gvcf
+*.bed.gz
+*.fa
+*.fasta
+*.fa.gz
+*.fai
+*.dict
+*.2bit
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Workflow engines
+.snakemake/
+work/
+.nextflow*
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+
+# Secrets
+.env
