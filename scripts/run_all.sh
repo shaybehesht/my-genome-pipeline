@@ -59,15 +59,17 @@ Usage: bash scripts/run_all.sh -i YOUR.vcf.gz -o "Your Name" [options]
   -e        Stop at the first failure instead of carrying on
   -h        This message
 
-What it costs, the first time, on a laptop:
+Fetch the prebuilt panels first and this takes about two hours, not thirteen:
 
-  the reference panels         ~2-3 hours and ~35 GB of downloads (steps 2, 4)
-  phasing the local panel      ~10 hours (step 10), the slow one
-  your genome against them     ~1-2 hours (steps 3, 5, 7, 8, 9, 11)
+  bash scripts/fetch_prebuilt.sh -u URL    # 1.2 GB, see README
 
-Those are one-time. A second person on the same machine reuses every panel and
-finishes in about an hour. Run it overnight the first time, and keep the laptop
-plugged in and awake:
+What it costs on a laptop:
+
+  with prebuilt panels         ~2 hours total (~3 with -p iran or -p europe)
+  building them yourself       add ~29 GB and ~10 hours of phasing, once
+  a second person, same box    ~1 hour, every panel is reused
+
+Building them yourself is worth running overnight, plugged in and awake:
 
   caffeinate -s nohup bash scripts/run_all.sh -i YOUR.vcf.gz -o "Your Name" &
 EOF
