@@ -18,7 +18,7 @@
 #
 # Usage:
 #   bash scripts/12_maps.sh -n NAME
-#   bash scripts/12_maps.sh -n NAME -H "36.3,59.5,Khorasan"
+#   bash scripts/12_maps.sh -n NAME -H "53.3,-6.3,Dublin"
 
 set -euo pipefail
 
@@ -32,7 +32,7 @@ Usage: bash scripts/$(basename "$0") -n NAME [options]
 
   -n NAME   Results live under results/NAME/
   -r DIR    Results folder (default: results/NAME)
-  -H SPEC   Where you are from, as "lat,lon,Name", e.g. "36.3,59.5,Khorasan".
+  -H SPEC   Where you are from, as "lat,lon,Name", e.g. "53.3,-6.3,Dublin".
             This is the point the ancient arrows converge on. Without it the
             page falls back to your nearest reference population, which is a
             statement about genetics, not about where anyone lived.
