@@ -1,3 +1,5 @@
+![Genome ancestry analysis. No need for your data to leave your device.](docs/banner.svg)
+
 # my-genome-pipeline
 
 Explore your own whole-genome VCF and estimate your genetic ancestry, entirely
@@ -62,17 +64,34 @@ to reidentify participants.
 
 ### How long it takes
 
-| | First run | Later runs |
-|---|---|---|
-| Reference panels (steps 2, 4) | 2–3 h, ~35 GB download | reused |
-| Phasing the local panel (step 10) | ~10 h | reused |
-| Your genome against them | 1–2 h | 1–2 h |
+Measured on a 2026 MacBook Pro (Apple Silicon, 24 GB), not estimated.
 
-Run it overnight the first time, plugged in, and stop the machine sleeping:
+**With prebuilt panels — the normal route:**
+
+| | Time |
+|---|---|
+| Install the conda environments | ~10 min |
+| `fetch_prebuilt.sh` (1.2 GB) | 5–30 min, depending on your connection |
+| Steps 1, 3, 7 — explore, global ancestry, countries | ~10 min |
+| Step 9 — Neanderthal | ~15 min |
+| Step 11 — local ancestry, all 22 chromosomes | **~1 h** |
+| Step 12 and the report | seconds |
+| **Total, `-p global`** | **under 2 hours** |
+
+Add `-p iran` or `-p europe` and the regional panel (step 4, a ~400 MB
+download) plus steps 5 and 8 bring it to roughly **3 hours**. The regional
+panels are not prebuilt, because which one you need depends on your profile.
+
+**Building the panels yourself** instead adds a 29 GB download and about ten
+hours of phasing, once. If you go that way, run it overnight, plugged in, and
+stop the machine sleeping:
 
 ```bash
 caffeinate -s nohup bash scripts/run_all.sh -i YOUR.vcf.gz -o "Your Name" &
 ```
+
+Every panel is reused afterwards, so a second person on the same machine
+finishes in about an hour either way.
 
 ## The steps, if you want them one at a time
 
@@ -90,7 +109,7 @@ caffeinate -s nohup bash scripts/run_all.sh -i YOUR.vcf.gz -o "Your Name" &
 | 8 | `scripts/08_qpadm.sh` | Optional: qpAdm — tests whether an ancient model *fits*, and rejects the ones that do not | 10–20 min |
 | 9 | `scripts/09_archaic.sh` | Optional: Neanderthal ancestry by f4 ratio, next to published anchors | 10–20 min |
 | 10 | `scripts/10_prepare_local_ref.sh` | Optional: builds and phases the reference local ancestry needs. Touches none of your data | 10–15 min per chromosome |
-| 11 | `scripts/11_local_ancestry.sh` | Optional: RFMix — which ancestry each stretch of each chromosome came from, and how long the blocks are | 5–10 min per chromosome |
+| 11 | `scripts/11_local_ancestry.sh` | Optional: RFMix — which ancestry each stretch of each chromosome came from, and how long the blocks are | ~1 h for all 22 |
 | — | `scripts/fetch_prebuilt.sh` | Downloads prebuilt panels instead of building them: ~1.2 GB in place of steps 2 and 10 | minutes |
 | — | `scripts/package_panels.sh` | Packages your built panels for hosting, with checksums and provenance | ~10 min |
 | 12 | `scripts/12_maps.sh` | Draws the three layers on maps: ancient ancestry as shared-ancestry links, global and local as positions | seconds |

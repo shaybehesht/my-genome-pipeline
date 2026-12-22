@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640" role="img" aria-label="Genome ancestry analysis. No need for your data to leave your device.">
+  <title>my-genome-pipeline</title>
+  <desc>Genome ancestry analysis. No need for your data to leave your device.</desc>
+
+  <defs>
+    <!-- The report's own background: navy with two soft lifts. -->
+    <radialGradient id="glowA" cx="82%" cy="-6%" r="62%">
+      <stop offset="0%" stop-color="#1C1C36" stop-opacity="1"/>
+      <stop offset="70%" stop-color="#1C1C36" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowB" cx="-8%" cy="42%" r="58%">
+      <stop offset="0%" stop-color="#1C1C36" stop-opacity=".55"/>
+      <stop offset="70%" stop-color="#1C1C36" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="fade" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0B101D" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#0B101D" stop-opacity=".92"/>
+    </linearGradient>
+    <!-- Rounded ends on every painted chromosome. -->
+    <clipPath id="r1"><rect x="710"  y="132" width="430" height="15" rx="7.5"/></clipPath>
+    <clipPath id="r2"><rect x="710"  y="171" width="366" height="15" rx="7.5"/></clipPath>
+    <clipPath id="r3"><rect x="710"  y="210" width="398" height="15" rx="7.5"/></clipPath>
+    <clipPath id="r4"><rect x="710"  y="249" width="318" height="15" rx="7.5"/></clipPath>
+    <clipPath id="r5"><rect x="710"  y="288" width="352" height="15" rx="7.5"/></clipPath>
+    <clipPath id="r6"><rect x="710"  y="327" width="286" height="15" rx="7.5"/></clipPath>
+    <clipPath id="r7"><rect x="710"  y="366" width="330" height="15" rx="7.5"/></clipPath>
+    <clipPath id="r8"><rect x="710"  y="405" width="258" height="15" rx="7.5"/></clipPath>
+    <clipPath id="r9"><rect x="710"  y="444" width="296" height="15" rx="7.5"/></clipPath>
+    <clipPath id="r10"><rect x="710" y="483" width="238" height="15" rx="7.5"/></clipPath>
+  </defs>
+
+  <rect width="1280" height="640" fill="#0B101D"/>
+  <rect width="1280" height="640" fill="url(#glowA)"/>
+  <rect width="1280" height="640" fill="url(#glowB)"/>
+
+  <!-- Painted chromosomes. Illustrative, not anybody's result: the segment
+       widths are decorative. Colours are the report's ancestry palette. -->
+  <g>
+    <g clip-path="url(#r1)">
+      <rect x="710" y="132" width="430" height="15" fill="#39435A"/>
+      <rect x="710" y="132" width="132" height="15" fill="#64DFCC"/>
+      <rect x="846" y="132" width="96"  height="15" fill="#BDA0FF"/>
+      <rect x="946" y="132" width="74"  height="15" fill="#DF9B69"/>
+      <rect x="1024" y="132" width="58" height="15" fill="#F6D670"/>
+    </g>
+    <g clip-path="url(#r2)">
+      <rect x="710" y="171" width="366" height="15" fill="#39435A"/>
+      <rect x="710" y="171" width="88"  height="15" fill="#BDA0FF"/>
+      <rect x="802" y="171" width="118" height="15" fill="#64DFCC"/>
+      <rect x="924" y="171" width="62"  height="15" fill="#85B9FF"/>
+      <rect x="990" y="171" width="52"  height="15" fill="#DF9B69"/>
+    </g>
+    <g clip-path="url(#r3)">
+      <rect x="710" y="210" width="398" height="15" fill="#39435A"/>
+      <rect x="710" y="210" width="104" height="15" fill="#DF9B69"/>
+      <rect x="818" y="210" width="142" height="15" fill="#64DFCC"/>
+      <rect x="964" y="210" width="68"  height="15" fill="#BDA0FF"/>
+      <rect x="1036" y="210" width="40" height="15" fill="#B3DA74"/>
+    </g>
+    <g clip-path="url(#r4)">
+      <rect x="710" y="249" width="318" height="15" fill="#39435A"/>
+      <rect x="710" y="249" width="72"  height="15" fill="#64DFCC"/>
+      <rect x="786" y="249" width="94"  height="15" fill="#F6D670"/>
+      <rect x="884" y="249" width="78"  height="15" fill="#BDA0FF"/>
+    </g>
+    <g clip-path="url(#r5)">
+      <rect x="710" y="288" width="352" height="15" fill="#39435A"/>
+      <rect x="710" y="288" width="116" height="15" fill="#BDA0FF"/>
+      <rect x="830" y="288" width="86"  height="15" fill="#64DFCC"/>
+      <rect x="920" y="288" width="64"  height="15" fill="#FFAF80"/>
+      <rect x="988" y="288" width="44"  height="15" fill="#DF9B69"/>
+    </g>
+    <g clip-path="url(#r6)">
+      <rect x="710" y="327" width="286" height="15" fill="#39435A"/>
+      <rect x="710" y="327" width="94"  height="15" fill="#64DFCC"/>
+      <rect x="808" y="327" width="68"  height="15" fill="#DF9B69"/>
+      <rect x="880" y="327" width="74"  height="15" fill="#BDA0FF"/>
+    </g>
+    <g clip-path="url(#r7)">
+      <rect x="710" y="366" width="330" height="15" fill="#39435A"/>
+      <rect x="710" y="366" width="78"  height="15" fill="#F6D670"/>
+      <rect x="792" y="366" width="108" height="15" fill="#64DFCC"/>
+      <rect x="904" y="366" width="56"  height="15" fill="#85B9FF"/>
+      <rect x="964" y="366" width="42"  height="15" fill="#BDA0FF"/>
+    </g>
+    <g clip-path="url(#r8)">
+      <rect x="710" y="405" width="258" height="15" fill="#39435A"/>
+      <rect x="710" y="405" width="88"  height="15" fill="#BDA0FF"/>
+      <rect x="802" y="405" width="66"  height="15" fill="#64DFCC"/>
+      <rect x="872" y="405" width="52"  height="15" fill="#B3DA74"/>
+    </g>
+    <g clip-path="url(#r9)">
+      <rect x="710" y="444" width="296" height="15" fill="#39435A"/>
+      <rect x="710" y="444" width="102" height="15" fill="#64DFCC"/>
+      <rect x="816" y="444" width="72"  height="15" fill="#DF9B69"/>
+      <rect x="892" y="444" width="58"  height="15" fill="#FFAF80"/>
+    </g>
+    <g clip-path="url(#r10)">
+      <rect x="710" y="483" width="238" height="15" fill="#39435A"/>
+      <rect x="710" y="483" width="74"  height="15" fill="#BDA0FF"/>
+      <rect x="788" y="483" width="88"  height="15" fill="#64DFCC"/>
+      <rect x="880" y="483" width="40"  height="15" fill="#F6D670"/>
+    </g>
+  </g>
+
+  <!-- Let the bars recede into the right edge rather than stop dead. -->
+  <rect x="980" y="100" width="300" height="440" fill="url(#fade)"/>
+
+  <!-- Wordmark -->
+  <text x="96" y="168" font-family="Georgia,'Iowan Old Style','Times New Roman',serif"
+        font-size="25" fill="#C5AFFF" letter-spacing="3.4">MY GENOME PIPELINE</text>
+
+  <text x="96" y="268" font-family="Georgia,'Iowan Old Style','Times New Roman',serif"
+        font-size="68" fill="#F6F5FC" letter-spacing="-1.6">Genome <tspan font-style="italic" fill="#C5AFFF">ancestry</tspan></text>
+  <text x="96" y="346" font-family="Georgia,'Iowan Old Style','Times New Roman',serif"
+        font-size="68" fill="#F6F5FC" letter-spacing="-1.6">analysis.</text>
+
+  <text x="99" y="416" font-family="Georgia,'Iowan Old Style','Times New Roman',serif"
+        font-size="29" fill="#A6B1C8">No need for your data to</text>
+  <text x="99" y="456" font-family="Georgia,'Iowan Old Style','Times New Roman',serif"
+        font-size="29" fill="#A6B1C8">leave your device.</text>
+
+  <!-- A thin lavender rule, as the report uses between sections. -->
+  <rect x="96" y="500" width="64" height="2" fill="#C5AFFF" opacity=".75"/>
+
+  <text x="96" y="546" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace"
+        font-size="16" fill="#A6B1C8" letter-spacing=".4">global · local · ancient ancestry</text>
+  <text x="96" y="574" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace"
+        font-size="16" fill="#64DFCC" letter-spacing=".4">one command · one HTML report</text>
+</svg>
