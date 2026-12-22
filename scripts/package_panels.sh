@@ -119,9 +119,25 @@ log "checksumming"
   echo "| local_ancestry_chrN.tar.zst (x$PACKED) | step 10 (~10 h phasing) | reference/local_ancestry/ |"
   echo "| local_ancestry_common.tar.zst | step 10 | reference/local_ancestry/ |"
   echo
-  echo "## Provenance"
+  echo "## Provenance: the global panel (steps 3, 7)"
   echo
   sed 's/^/    /' "$GLOBAL_REF/panel_info.tsv" 2>/dev/null || true
+  echo
+  echo "## Provenance: the phased panel (step 11)"
+  echo
+  printf '    %-12s %s\n' "individuals" "$(wc -l < "$LOCAL_REF/sample_map.tsv" | tr -d ' ')"
+  printf '    %-12s %s\n' "groups" "$(awk -F'\t' '{print $2}' "$LOCAL_REF/sample_map.tsv" | sort -u | tr '\n' ' ')"
+  awk -F'\t' '{c[$2]++} END {for (g in c) printf "    %-12s %d\n", g, c[g]}' \
+      "$LOCAL_REF/sample_map.tsv" | sort -k2 -rn
+  if command -v bcftools >/dev/null; then
+    printf '    %-12s chr1 %s, chr22 %s\n' "variants" "$(bcftools index -n "$LOCAL_REF/chr1.phased.bcf" 2>/dev/null)" "$(bcftools index -n "$LOCAL_REF/chr22.phased.bcf" 2>/dev/null)"
+  fi
+  printf '    %-12s %s\n' "phased with" "$(grep -m1 -oE 'Version[^/]*: *[0-9.]+' "$LOCAL_REF/chr22.phase.log" 2>/dev/null | tr -s ' ' | sed 's/Version *: *//' | xargs -I{} echo 'SHAPEIT5 {}')"
+  printf '    %-12s %s\n' "groups from" "resources/rfmix/regional.tsv"
+  echo
+  echo "Accuracy was measured on this panel, not claimed: per-label recall is in"
+  echo "resources/rfmix/accuracy.tsv, and anything below 70% is marked unreliable"
+  echo "in the report. Indus is 43%. Read that file before trusting a label."
   echo
   echo "## Terms"
   echo
