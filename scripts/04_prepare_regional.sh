@@ -100,40 +100,15 @@ mkdir -p "$OUTDIR/work"
 HIGH_LD="$REPO_DIR/resources/high-LD-regions-hg38-GRCh38.txt"
 [[ -f $HIGH_LD ]] || die "missing $HIGH_LD"
 
-fetch() { # id name
-  local id=$1 name=$2
-  if [[ -s $OUTDIR/$name ]]; then
-    log "have $name"
-    return
-  fi
-  log "downloading $name"
-  curl -L --fail --retry 5 -C - -A "$UA" -o "$OUTDIR/$name.part" "$DV/$id"
-  mv "$OUTDIR/$name.part" "$OUTDIR/$name"
-}
+# The AADR metadata is the same for every step, so it lives in one shared
+# cache rather than a copy per panel. See scripts/lib/aadr_common.sh.
+source "$SCRIPT_DIR/lib/aadr_common.sh"
 
 log "AADR $AADR_VERSION Human Origins -> $OUTDIR"
-fetch "$ANNO_ID" "$ANNO_NAME"
-fetch "$IND_ID" "$IND_NAME"
-fetch "$SNP_ID" "$SNP_NAME"
-fetch "$MD5_ID" "${AADR_VERSION}__files.md5sum"
-
-# Verify what we downloaded against the release's own checksum list.
-if command -v md5sum >/dev/null; then MD5CMD="md5sum"; else MD5CMD="md5 -r"; fi
-for name in "$ANNO_NAME" "$IND_NAME" "$SNP_NAME"; do
-  want=$(awk -v f="$name" '$NF == f || $NF == "./"f || $NF == "aadr_"f {print $(NF-1); exit}' \
-         "$OUTDIR/${AADR_VERSION}__files.md5sum" || true)
-  [[ -n $want ]] || { log "WARNING: no checksum listed for $name"; continue; }
-  got=$($MD5CMD "$OUTDIR/$name" | awk '{print $1}')
-  [[ $want == "$got" ]] || die "checksum mismatch for $name (delete it and rerun)"
-done
-log "checksums verified"
-
-CHAIN="$OUTDIR/hg19ToHg38.over.chain.gz"
-if [[ ! -s $CHAIN ]]; then
-  log "downloading liftover chain"
-  curl -L --fail --retry 5 -A "$UA" -o "$CHAIN.part" "$CHAIN_URL"
-  mv "$CHAIN.part" "$CHAIN"
-fi
+META=$(aadr_meta_dir) || die "could not obtain the AADR metadata"
+aadr_verify_meta "$META" || die "AADR metadata failed verification"
+log "AADR metadata: $META"
+CHAIN="$META/hg19ToHg38.over.chain.gz"
 
 GENO_ARG="$DV/$GENO_ID"
 if [[ -n $LOCAL_GENO ]]; then
@@ -146,9 +121,9 @@ if [[ -s $OUTDIR/raw/ref.bed && -s $OUTDIR/raw/labels.tsv && $FORCE -eq 0 ]]; th
 else
 log "selecting individuals and building a PLINK panel"
 "$PYTHON" -I "$SCRIPT_DIR/lib/aadr_build.py" \
-  --anno "$OUTDIR/$ANNO_NAME" \
-  --ind "$OUTDIR/$IND_NAME" \
-  --snp "$OUTDIR/$SNP_NAME" \
+  --anno "$META/$ANNO_NAME" \
+  --ind "$META/$IND_NAME" \
+  --snp "$META/$SNP_NAME" \
   --geno "$GENO_ARG" \
   --region-file "$REGION_FILE" \
   --chain "$CHAIN" \

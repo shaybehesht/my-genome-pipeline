@@ -6,6 +6,24 @@ Explore your own whole-genome VCF and estimate your genetic ancestry, entirely
 on your own computer. Your genome is never uploaded anywhere; the only network
 traffic is downloading a public reference panel once.
 
+![The twelve steps, in three layers: global, local and ancient ancestry, all ending in one HTML report](docs/pipeline.svg)
+
+### Where to find things
+
+This README is long because it documents every step. You do not need to read
+it in order — most people need only the first two rows.
+
+| If you want to | Go to |
+|---|---|
+| **Just run it** | [One command](#one-command), then [Install](#install) |
+| **Know how long it takes** | [How long it takes](#how-long-it-takes) |
+| **Skip the slow build** | [Skipping the slow part](#skipping-the-slow-part) |
+| **Know which dataset does what** | [docs/DATASETS.md](docs/DATASETS.md) — a table per step |
+| **Understand one step in depth** | the per-step sections below, Step 1 onward |
+| **Know what it cannot tell you** | [What none of this can tell you](docs/DATASETS.md#what-none-of-this-can-tell-you) |
+| **Host your own panels** | [docs/HOSTING.md](docs/HOSTING.md) |
+| **Check the sources** | [Methods and references](#methods-and-references) |
+
 ## One command
 
 ```bash
@@ -112,7 +130,10 @@ finishes in about an hour either way.
 
 ## The steps, if you want them one at a time
 
-`run_all.sh` just calls these in order. Each works on its own.
+`run_all.sh` just calls these in order, so you only need this table if you
+want to run one on its own or understand what a step costs. For which dataset
+each step reads and what you lose by skipping it, see
+[docs/DATASETS.md](docs/DATASETS.md#step-by-step-what-each-step-uses-and-what-it-gives-you).
 
 | Step | Script | What it does | Time |
 |------|--------|--------------|------|

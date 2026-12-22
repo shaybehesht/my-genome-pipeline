@@ -115,29 +115,11 @@ mkdir -p "$OUTDIR/work" "$PANELDIR"
 
 # ------------------------------------------------------------ build panel
 if [[ $FORCE -eq 1 || ! -s "$PANELDIR/raw/ref.bed" ]]; then
-  dl() {
-    local url=$1 dest=$2
-    [[ -s $dest ]] && return 0
-    log "  downloading $(basename "$dest")"
-    curl -fsSL -A "$UA" -o "$dest.part" "$url" && mv "$dest.part" "$dest"
-  }
-  for f in "$ANNO_NAME:$ANNO_ID" "$IND_NAME:$IND_ID" "$SNP_NAME:$SNP_ID"; do
-    fname=${f%:*}; fid=${f#*:}
-    if [[ ! -s "$PANELDIR/$fname" ]]; then
-      found=$(find "$REPO_DIR/reference" -maxdepth 2 -name "$fname" -size +1k 2>/dev/null | head -1 || true)
-      if [[ -n $found ]]; then
-        log "  reusing $fname"
-        cp "$found" "$PANELDIR/$fname"
-      else
-        dl "$DV/$fid" "$PANELDIR/$fname"
-      fi
-    fi
-  done
-  CHAIN="$PANELDIR/hg19ToHg38.over.chain.gz"
-  if [[ ! -s $CHAIN ]]; then
-    found=$(find "$REPO_DIR/reference" -maxdepth 2 -name "hg19ToHg38.over.chain.gz" -size +1k 2>/dev/null | head -1 || true)
-    if [[ -n $found ]]; then cp "$found" "$CHAIN"; else dl "$CHAIN_URL" "$CHAIN"; fi
-  fi
+  # The AADR metadata is shared with every other AADR step, so it comes from
+  # one cache rather than a copy per panel. See scripts/lib/aadr_common.sh.
+  source "$SCRIPT_DIR/lib/aadr_common.sh"
+  META=$(aadr_meta_dir) || die "could not obtain the AADR metadata"
+  CHAIN="$META/hg19ToHg38.over.chain.gz"
 
   # Both "pop" and "test" rows name populations the dataset needs.
   REGION="$PANELDIR/work_regions.tsv"
@@ -155,8 +137,8 @@ if [[ $FORCE -eq 1 || ! -s "$PANELDIR/raw/ref.bed" ]]; then
   # dated to about 122,000 BP. Without it every archaic genome is dropped and
   # the step has nothing to measure against.
   "$PYTHON" -I "$SCRIPT_DIR/lib/aadr_build.py" \
-    --anno "$PANELDIR/$ANNO_NAME" --ind "$PANELDIR/$IND_NAME" \
-    --snp "$PANELDIR/$SNP_NAME" --geno "$DV/$GENO_ID" \
+    --anno "$META/$ANNO_NAME" --ind "$META/$IND_NAME" \
+    --snp "$META/$SNP_NAME" --geno "$DV/$GENO_ID" \
     --region-file "$REGION" --chain "$CHAIN" \
     --max-date-bp inf --max-per-population "$MAXPOP" --min-per-population 1 \
     --out "$PANELDIR/raw"

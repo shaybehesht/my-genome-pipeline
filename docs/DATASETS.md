@@ -1,5 +1,7 @@
 # Databases, and what each population is treated as
 
+![The twelve steps, in three layers](pipeline.svg)
+
 Every reference dataset this pipeline uses, what it is used for, and exactly
 how its populations are sorted into the groups you see in the report. Nothing
 here is derived from your genome; it is all public reference data.
@@ -30,8 +32,41 @@ called, and several of them are judgement calls with real consequences.
   Lifted hg19 → GRCh38 with UCSC chains; 198 variants strand-flipped.
 - Beagle maps: `https://bochet.gcc.biostat.washington.edu/beagle/genetic_maps/plink.GRCh38.map.zip`.
 
-Downloads total roughly 35 GB the first time and are cached under `reference/`.
-They are public data: nothing about your genome is sent anywhere.
+All of it is cached under `reference/` and reused by later runs. With the
+prebuilt panels a normal run downloads about 1.2 GB; building the HGDP+1kGP
+panel yourself instead costs 29 GB. Either way it is public data: nothing
+about your genome is sent anywhere.
+
+---
+
+## Step by step: what each step uses, and what it gives you
+
+Read this table if you want to know why a step needs a download, or what you
+lose by skipping it. Steps 1, 3 and 7 plus 10 and 11 cover most people;
+everything in the ancient layer is optional.
+
+| Step | Reads | Gives you | Skippable? |
+|---|---|---|---|
+| **1** explore | your VCF only | build, chromosome names, call counts, a QC summary | no — everything else assumes it passed |
+| **2** panel | HGDP+1kGP | the prepared global reference, 99,071 SNPs | **prebuilt**, 52 MB |
+| **3** ancestry | step 2's panel + your VCF | PCA position and continental proportions | no — the backbone of the report |
+| **4** regional | AADR (your region) | a finer panel for one part of the world | yes, if you only want the global view |
+| **5** deep | AADR (ancient sources) | your fit against ancient source populations | yes |
+| **6** report | every result present | the one HTML page | no — this is the output |
+| **7** countries | step 2's panel + your VCF | percentages by country and population | yes, but this is the "23andMe-style" answer |
+| **8** qpAdm | AADR (West Eurasia) | admixture models that can be **rejected**, with p-values | yes |
+| **9** archaic | AADR + archaic genomes | your Neanderthal share next to 14 others | yes |
+| **10** phase | HGDP+1kGP + Beagle maps | the phased reference RFMix needs | **prebuilt**, 1.07 GB |
+| **11** RFMix | step 10's panel + your VCF | painted chromosomes, segment lengths, admixture dates | yes |
+| **12** maps | steps 3, 11 and 8 | the migration map drawing all three layers | yes |
+
+**Why the AADR steps are not prebuilt.** Steps 4, 5, 8 and 9 each pull the
+populations they need out of the AADR, and which ones you need depends on
+where you are from — the European set for one person, the West Asian set for
+another. There is no single panel that would serve everyone, so these build
+locally. They share one copy of the AADR metadata (about 51 MB) in
+`reference/aadr_common/`; `scripts/tidy_aadr_cache.sh` clears out duplicates
+left by older runs.
 
 ---
 

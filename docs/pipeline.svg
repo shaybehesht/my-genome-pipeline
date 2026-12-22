@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 800" width="1240" height="800" role="img" aria-label="The twelve steps, in three layers: global, local and ancient ancestry, all ending in one HTML report.">
+  <title>Pipeline overview</title>
+  <desc>Your VCF goes through step 1, then three independent layers. Global: steps 2, 3, 7 from HGDP and 1000 Genomes. Local: steps 10 and 11 from the phased panel. Ancient: steps 4, 5, 8, 9 from the AADR. All feed step 12 and the single report in step 6.</desc>
+
+  <defs>
+    <marker id="aG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#64DFCC"/></marker>
+    <marker id="aL" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#BDA0FF"/></marker>
+    <marker id="aA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#DF9B69"/></marker>
+    <marker id="aN" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#6C7A96"/></marker>
+  </defs>
+
+  <rect width="1240" height="800" fill="#0B101D"/>
+
+  <text x="40" y="50" font-family="Georgia,serif" font-size="27" fill="#F6F5FC">The twelve steps</text>
+  <text x="40" y="78" font-family="ui-monospace,Menlo,monospace" font-size="13.5" fill="#A6B1C8">one VCF in &#183; one HTML report out &#183; steps marked optional can be skipped</text>
+
+  <!-- input and step 1 -->
+  <rect x="40" y="116" width="178" height="58" rx="10" fill="#131B2B" stroke="#39435A"/>
+  <text x="60" y="142" font-family="Georgia,serif" font-size="16" fill="#F6F5FC">Your VCF</text>
+  <text x="60" y="161" font-family="ui-monospace,Menlo,monospace" font-size="11.5" fill="#A6B1C8">stays on your machine</text>
+
+  <rect x="40" y="200" width="178" height="58" rx="10" fill="#131B2B" stroke="#39435A"/>
+  <text x="60" y="226" font-family="Georgia,serif" font-size="16" fill="#F6F5FC">1 &#183; explore</text>
+  <text x="60" y="245" font-family="ui-monospace,Menlo,monospace" font-size="11.5" fill="#A6B1C8">build, chromosomes, QC</text>
+  <path d="M129 174 L129 196" stroke="#6C7A96" stroke-width="2" fill="none" marker-end="url(#aN)"/>
+
+  <!-- fan out to the three lanes -->
+  <path d="M218 229 L242 229 L242 160 L262 160" stroke="#64DFCC" stroke-width="2" fill="none" marker-end="url(#aG)"/>
+  <path d="M218 229 L242 229 L242 352 L262 352" stroke="#BDA0FF" stroke-width="2" fill="none" marker-end="url(#aL)"/>
+  <path d="M218 229 L242 229 L242 544 L262 544" stroke="#DF9B69" stroke-width="2" fill="none" marker-end="url(#aA)"/>
+
+  <!-- ============================= GLOBAL lane ============================= -->
+  <text x="268" y="112" font-family="ui-monospace,Menlo,monospace" font-size="12.5" fill="#64DFCC" letter-spacing="1.6">GLOBAL ANCESTRY &#8212; HGDP + 1000 GENOMES (gnomAD)</text>
+  <g>
+    <rect x="268" y="130" width="170" height="60" rx="10" fill="#131B2B" stroke="#64DFCC" stroke-opacity=".5"/>
+    <text x="284" y="156" font-family="Georgia,serif" font-size="15" fill="#F6F5FC">2 &#183; panel</text>
+    <text x="284" y="175" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#64DFCC">prebuilt &#183; 52 MB</text>
+
+    <rect x="462" y="130" width="170" height="60" rx="10" fill="#131B2B" stroke="#64DFCC" stroke-opacity=".5"/>
+    <text x="478" y="156" font-family="Georgia,serif" font-size="15" fill="#F6F5FC">3 &#183; ancestry</text>
+    <text x="478" y="175" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#A6B1C8">PCA + ADMIXTURE</text>
+
+    <rect x="656" y="130" width="170" height="60" rx="10" fill="#131B2B" stroke="#64DFCC" stroke-opacity=".5"/>
+    <text x="672" y="156" font-family="Georgia,serif" font-size="15" fill="#F6F5FC">7 &#183; countries</text>
+    <text x="672" y="175" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#A6B1C8">percentages by place</text>
+
+    <path d="M438 160 L458 160" stroke="#64DFCC" stroke-width="2" fill="none" marker-end="url(#aG)"/>
+    <path d="M632 160 L652 160" stroke="#64DFCC" stroke-width="2" fill="none" marker-end="url(#aG)"/>
+  </g>
+
+  <!-- ============================= LOCAL lane ============================== -->
+  <text x="268" y="304" font-family="ui-monospace,Menlo,monospace" font-size="12.5" fill="#BDA0FF" letter-spacing="1.6">LOCAL ANCESTRY &#8212; SAME PANEL, PHASED</text>
+  <g>
+    <rect x="268" y="322" width="170" height="60" rx="10" fill="#131B2B" stroke="#BDA0FF" stroke-opacity=".5"/>
+    <text x="284" y="348" font-family="Georgia,serif" font-size="15" fill="#F6F5FC">10 &#183; phase</text>
+    <text x="284" y="367" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#BDA0FF">prebuilt &#183; 1.07 GB</text>
+
+    <rect x="462" y="322" width="170" height="60" rx="10" fill="#131B2B" stroke="#BDA0FF" stroke-opacity=".5"/>
+    <text x="478" y="348" font-family="Georgia,serif" font-size="15" fill="#F6F5FC">11 &#183; RFMix</text>
+    <text x="478" y="367" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#A6B1C8">painted chromosomes</text>
+
+    <path d="M438 352 L458 352" stroke="#BDA0FF" stroke-width="2" fill="none" marker-end="url(#aL)"/>
+  </g>
+  <text x="268" y="408" font-family="ui-monospace,Menlo,monospace" font-size="11.5" fill="#6C7A96">optional &#183; about an hour for all 22 chromosomes</text>
+
+  <!-- ============================ ANCIENT lane ============================= -->
+  <text x="268" y="496" font-family="ui-monospace,Menlo,monospace" font-size="12.5" fill="#DF9B69" letter-spacing="1.6">ANCIENT ANCESTRY &#8212; AADR v66 HUMAN ORIGINS (built locally)</text>
+  <g>
+    <rect x="268" y="514" width="170" height="60" rx="10" fill="#131B2B" stroke="#DF9B69" stroke-opacity=".5"/>
+    <text x="284" y="540" font-family="Georgia,serif" font-size="15" fill="#F6F5FC">4 &#183; regional</text>
+    <text x="284" y="559" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#A6B1C8">your region, finer</text>
+
+    <rect x="462" y="514" width="170" height="60" rx="10" fill="#131B2B" stroke="#DF9B69" stroke-opacity=".5"/>
+    <text x="478" y="540" font-family="Georgia,serif" font-size="15" fill="#F6F5FC">5 &#183; deep</text>
+    <text x="478" y="559" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#A6B1C8">ancient sources</text>
+
+    <rect x="656" y="514" width="170" height="60" rx="10" fill="#131B2B" stroke="#DF9B69" stroke-opacity=".5"/>
+    <text x="672" y="540" font-family="Georgia,serif" font-size="15" fill="#F6F5FC">8 &#183; qpAdm</text>
+    <text x="672" y="559" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#A6B1C8">models it can reject</text>
+
+    <rect x="850" y="514" width="170" height="60" rx="10" fill="#131B2B" stroke="#DF9B69" stroke-opacity=".5"/>
+    <text x="866" y="540" font-family="Georgia,serif" font-size="15" fill="#F6F5FC">9 &#183; archaic</text>
+    <text x="866" y="559" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#A6B1C8">Neanderthal share</text>
+
+    <path d="M438 544 L458 544" stroke="#DF9B69" stroke-width="2" fill="none" marker-end="url(#aA)"/>
+    <path d="M632 544 L652 544" stroke="#DF9B69" stroke-width="2" fill="none" marker-end="url(#aA)"/>
+    <path d="M826 544 L846 544" stroke="#DF9B69" stroke-width="2" fill="none" marker-end="url(#aA)"/>
+  </g>
+
+  <!-- ====================== converge on 12 and the report =================== -->
+  <path d="M826 160 L1120 160 L1120 671" stroke="#64DFCC" stroke-width="2" fill="none" opacity=".7"/>
+  <path d="M632 352 L1120 352"           stroke="#BDA0FF" stroke-width="2" fill="none" opacity=".7"/>
+  <path d="M1020 544 L1120 544"          stroke="#DF9B69" stroke-width="2" fill="none" opacity=".7"/>
+  <path d="M1120 671 L1070 671"          stroke="#6C7A96" stroke-width="2" fill="none" marker-end="url(#aN)"/>
+
+  <rect x="430" y="640" width="250" height="62" rx="10" fill="#131B2B" stroke="#39435A"/>
+  <text x="450" y="667" font-family="Georgia,serif" font-size="15" fill="#F6F5FC">12 &#183; migration map</text>
+  <text x="450" y="686" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#A6B1C8">draws all three layers together</text>
+
+  <rect x="716" y="640" width="346" height="62" rx="10" fill="#17203A" stroke="#C5AFFF"/>
+  <text x="736" y="667" font-family="Georgia,serif" font-size="16" fill="#F6F5FC">6 &#183; <tspan font-style="italic" fill="#C5AFFF">one HTML report</tspan></text>
+  <text x="736" y="686" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#A6B1C8">everything above, in one page you can open</text>
+
+  <path d="M680 671 L712 671" stroke="#6C7A96" stroke-width="2" fill="none" marker-end="url(#aN)"/>
+  <path d="M555 574 L555 636" stroke="#6C7A96" stroke-width="2" fill="none" opacity=".6" marker-end="url(#aN)"/>
+
+  <text x="40" y="744" font-family="ui-monospace,Menlo,monospace" font-size="11.5" fill="#6C7A96">Steps 2 and 10 are the slow ones. Both are published prebuilt, so a normal run downloads 1.2 GB instead of building 29 GB over ~13 hours.</text>
+  <text x="40" y="766" font-family="ui-monospace,Menlo,monospace" font-size="11.5" fill="#6C7A96">The AADR panels in steps 4, 5, 8 and 9 are built locally, because which populations you need depends on where you are from.</text>
+</svg>

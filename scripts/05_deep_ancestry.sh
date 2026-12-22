@@ -99,14 +99,11 @@ SRC_NAME=$(basename "$SRC_FILE" .tsv)
 [[ -n $OUTDIR ]] || OUTDIR="$REPO_DIR/results/$NAME/05_deep_ancestry"
 mkdir -p "$PANELDIR/work" "$OUTDIR"
 
-# The AADR metadata downloaded by step 4; reuse it rather than fetching again.
-META=""
-for cand in "$(dirname "$REF")" "$REPO_DIR"/reference/aadr_*; do
-  [[ -s $cand/$ANNO_NAME && -s $cand/$IND_NAME && -s $cand/$SNP_NAME ]] && { META=$cand; break; }
-done
-[[ -n $META ]] || die "AADR metadata not found. Run step 4 first so it is downloaded."
+# The AADR metadata comes from the shared cache, fetched once and reused by
+# every AADR step. See scripts/lib/aadr_common.sh.
+source "$SCRIPT_DIR/lib/aadr_common.sh"
+META=$(aadr_meta_dir) || die "could not obtain the AADR metadata"
 CHAIN="$META/hg19ToHg38.over.chain.gz"
-[[ -s $CHAIN ]] || die "liftover chain not found at $CHAIN. Run step 4 first."
 log "AADR metadata: $META"
 
 # ---------------------------------------------------------- build the panel
