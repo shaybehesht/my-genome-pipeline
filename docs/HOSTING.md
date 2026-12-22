@@ -65,6 +65,25 @@ archive whose checksum does not match is reported and left uninstalled rather
 than silently used — which matters, because a corrupted phased panel would not
 crash, it would produce confidently wrong ancestry.
 
+## The published panels
+
+Panels built from this repository are attached to the
+[`panels-v1`](https://github.com/shaybehesht/my-genome-pipeline/releases/tag/panels-v1)
+release:
+
+```bash
+bash scripts/fetch_prebuilt.sh -u https://github.com/shaybehesht/my-genome-pipeline/releases/download/panels-v1
+```
+
+**Release assets follow the repository's visibility.** While the repository is
+private, anonymous `curl` gets a 404 and `fetch_prebuilt.sh` fails for everyone
+but you — the assets are uploaded and correct, but unreachable. They become
+publicly downloadable the moment the repository is public, with no change to
+the release or the URL. Nothing needs re-uploading.
+
+If you would rather keep the repository private and still publish the panels,
+put them on Zenodo instead: it is independent of the repository's visibility.
+
 ## Where to put it
 
 | Host | Limit | DOI | Cost | Notes |

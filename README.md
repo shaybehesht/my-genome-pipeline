@@ -47,11 +47,11 @@ before you trust a percentage.
 ### Skipping the slow part
 
 Steps 2 and 10 build reference panels that are **identical for every user** —
-a 29 GB download and about ten hours of phasing, for 1.2 GB of output. If
-someone has published prebuilt ones:
+a 29 GB download and about ten hours of phasing, for 1.2 GB of output. Prebuilt
+ones are published as a release:
 
 ```bash
-bash scripts/fetch_prebuilt.sh -u <URL>
+bash scripts/fetch_prebuilt.sh -u https://github.com/shaybehesht/my-genome-pipeline/releases/download/panels-v1
 ```
 
 That is ~1.2 GB instead of 29 GB and minutes instead of thirteen hours. Every
