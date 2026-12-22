@@ -1,0 +1,59 @@
+# Ancient source populations for deep-ancestry estimation: the fuller model.
+#
+# The default. It adds the hunter-gatherer populations that the steppe and
+# farmer groups are themselves made of, and later Iranian and Central Asian
+# populations. Those later groups are closer in time to present-day West
+# Asians, so the model fits: on a genome simulated from present-day northern
+# Iranians the outgroups take 1.8%, against 9.7% for the distal-only list.
+# The cost is that a source like Iran_IronAge is itself a mixture, so its
+# percentage is not a statement about deep ancestry on its own.
+#
+# Adds the hunter-gatherer populations that the Neolithic and steppe groups are
+# themselves descended from. Use it to see the deeper layers, but read the
+# result with care: Yamnaya is approximately a mixture of Steppe_HG (EHG) and
+# Caucasus_HG, so including all three asks the model to separate sources that
+# are not independent. Expect wide intervals and unstable splits between them.
+# Prefer west_eurasia_core.tsv unless you specifically want these layers.
+#
+#match	value	category	label	locality
+
+# -- Fertile Crescent farmers -----------------------------------------------
+group	Iran_GanjDareh_N	Neolithic_farmer	Iran_Neolithic	-
+group	Iran_TepeAbdulHosein_N	Neolithic_farmer	Iran_Neolithic	-
+group	Iran_HajjiFiruz_N	Neolithic_farmer	Iran_Neolithic	-
+group	Turkey_N	Neolithic_farmer	Anatolia_Neolithic	-
+group	Israel_Natufian	Neolithic_farmer	Levant_Neolithic	-
+group	Jordan_PPNB	Neolithic_farmer	Levant_Neolithic	-
+group	Jordan_PPNC	Neolithic_farmer	Levant_Neolithic	-
+
+# -- Hunter-gatherers --------------------------------------------------------
+# Caucasus hunter-gatherers: only three genomes exist, but they are
+# high-coverage and they are the reference for this ancestry.
+group	Georgia_KotiasKlde_Mesolithic	Hunter_gatherer	Caucasus_HG	-
+group	Georgia_Satsurblia_LateUP	Hunter_gatherer	Caucasus_HG	-
+group	Georgia_KotiasKlde_UP	Hunter_gatherer	Caucasus_HG	-
+# European hunter-gatherers.
+group	Serbia_IronGates_Mesolithic	Hunter_gatherer	Europe_HG	-
+group	Luxembourg_Loschbour_Mesolithic	Hunter_gatherer	Europe_HG	-
+# Eastern European / Volga hunter-gatherers, the northern half of Yamnaya.
+group	Russia_Samara_Eneolithic_Ekaterinovka	Hunter_gatherer	Steppe_HG	-
+group	Russia_Samara_Eneolithic_Syezzheye	Hunter_gatherer	Steppe_HG	-
+group	Russia_Karelia_Mesolithic	Hunter_gatherer	Steppe_HG	-
+
+# -- Bronze Age steppe -------------------------------------------------------
+group	Russia_Samara_EBA_Yamnaya	Steppe	Steppe_Yamnaya	-
+group	Russia_Rostov_EBA_Yamnaya	Steppe	Steppe_Yamnaya	-
+group	Russia_Rostov_EBA_Don_Yamnaya	Steppe	Steppe_Yamnaya	-
+group	Russia_Orenburg_EBA_Yamnaya	Steppe	Steppe_Yamnaya	-
+group	Russia_Kalmykia_EBA_Yamnaya	Steppe	Steppe_Yamnaya	-
+
+# -- Later Bronze and Iron Age, Iran and Central Asia -------------------------
+group	Iran_Hasanlu_IA	Later_Iran	Iran_IronAge	-
+group	Iran_TepeHissar_C	Later_Iran	Iran_Chalcolithic	-
+group	Turkmenistan_C	Central_Asia	Turkmenistan_Chalcolithic	-
+group	Uzbekistan_BA	Central_Asia	Uzbekistan_BronzeAge	-
+
+# -- South Asia and outgroups -------------------------------------------------
+group	Pakistan_IA	South_Asia	South_Asia_IronAge	-
+group	Han	Outgroup	East_Asia_Han	-
+group	Yoruba	Outgroup	Africa_Yoruba	-

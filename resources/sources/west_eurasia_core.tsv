@@ -1,0 +1,66 @@
+# Ancient source populations for deep-ancestry estimation: the parsimonious
+#
+# NOT the default. This list holds only distal sources: everyone in it lived
+# before about 3000 BC. That makes the result easy to talk about, but for a
+# West Asian genome it fits badly. Measured on a genome simulated from
+# present-day northern Iranians: the outgroups took 9.7%, where a good fit
+# leaves them near zero, and Steppe_Yamnaya took 41% against the 10-20% that
+# published models give. The same list on a simulated French genome behaves
+# much better (European hunter-gatherer 17.9%, outgroups 2.9%), so the problem
+# is the gap between these sources and West Asians specifically.
+# Use west_eurasia_full unless you want a deliberately distal model.
+# model, and the default for step 5.
+#
+# Same format as a region file (see resources/regions/), except that the
+# "region" column groups sources into categories for the report, and several
+# AADR groups can share one "label" to merge them into a single source.
+#
+# This set is deliberately small. Ancient West Eurasian populations are
+# themselves mixtures of each other, so a long source list is not more
+# informative: it splits one signal across collinear sources and widens every
+# interval. These five describe most of the ancestry of present-day West Asian
+# populations, following the models in Lazaridis et al. 2016 and
+# Narasimhan et al. 2019, with two outgroups to absorb anything else.
+#
+#match	value	category	label	locality
+
+# -- Zagros / Iranian Neolithic farmers -------------------------------------
+# Ganj Dareh, western Iran, about 10,000 years ago: the eastern Fertile
+# Crescent farmers, and the main early component of Iranian ancestry.
+group	Iran_GanjDareh_N	Neolithic_farmer	Iran_Neolithic	-
+group	Iran_TepeAbdulHosein_N	Neolithic_farmer	Iran_Neolithic	-
+group	Iran_HajjiFiruz_N	Neolithic_farmer	Iran_Neolithic	-
+
+# -- Anatolian Neolithic farmers --------------------------------------------
+# The western Fertile Crescent farmers who also settled Europe.
+group	Turkey_N	Neolithic_farmer	Anatolia_Neolithic	-
+
+# -- Levantine Neolithic / Natufian -----------------------------------------
+# Sparse on this array; merged to get enough called sites.
+group	Israel_Natufian	Neolithic_farmer	Levant_Neolithic	-
+group	Jordan_PPNB	Neolithic_farmer	Levant_Neolithic	-
+group	Jordan_PPNC	Neolithic_farmer	Levant_Neolithic	-
+
+# -- Bronze Age steppe herders ----------------------------------------------
+# Yamnaya: the source of the ancestry that spread with Indo-European languages.
+group	Russia_Samara_EBA_Yamnaya	Steppe	Steppe_Yamnaya	-
+group	Russia_Rostov_EBA_Yamnaya	Steppe	Steppe_Yamnaya	-
+group	Russia_Rostov_EBA_Don_Yamnaya	Steppe	Steppe_Yamnaya	-
+group	Russia_Orenburg_EBA_Yamnaya	Steppe	Steppe_Yamnaya	-
+group	Russia_Kalmykia_EBA_Yamnaya	Steppe	Steppe_Yamnaya	-
+
+# NOTE: no South Asian source here on purpose. Pakistan_IA (Swat valley, Iron
+# Age) is often used as one, but it is itself largely a mixture of Iranian
+# farmer, steppe and indigenous South Asian ancestry. Used as a source for a
+# West Asian genome it absorbs the Iranian farmer signal: in testing it took
+# 36% and pushed Iran_Neolithic down to 12%, against the 40-60% that published
+# models give for present-day Iranians. Add it only when the genome really does
+# have South Asian ancestry, for example from Baluchistan or Sistan, and read
+# the Iran_Neolithic share with that in mind.
+#group	Pakistan_IA	South_Asia	South_Asia_IronAge	-
+
+# -- Outgroups, to absorb ancestry the model would otherwise force elsewhere --
+# Present-day, because the ancient samples for these regions are poorly
+# covered on the Human Origins array.
+group	Han	Outgroup	East_Asia_Han	-
+group	Yoruba	Outgroup	Africa_Yoruba	-

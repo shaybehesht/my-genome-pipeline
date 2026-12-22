@@ -1,0 +1,23 @@
+# Measured local-ancestry accuracy, not claimed.
+#
+# Produced by tests/simulate_admixed_haplotypes.py and tests/score_local_ancestry.py:
+# 10 synthetic admixed genomes built from held-out reference haplotypes with the
+# true ancestry of every segment recorded in advance, then called by RFMix and
+# compared site by site. 234,460 haplotype-sites over 700 called segments, chr22,
+# 23,446 markers at 1 kb spacing, balanced reference (104 individuals per group),
+# -G 10 -c 0.2 -n 5.
+#
+# Donors were held out of the reference, so RFMix could not match a segment to
+# the haplotype it was copied from.
+#
+# recall = of the stretches that truly came from this ancestry, the share RFMix
+# labelled correctly. Anything below about 70% should not be reported to a
+# person as fact.
+#
+# group, recall, confused_with
+Africa	0.992	-
+EastAsia	0.968	Europe
+Europe	0.887	MiddleEast
+MiddleEast	0.835	Europe
+SouthAsia	0.814	Europe
+Indus	0.432	SouthAsia, Europe

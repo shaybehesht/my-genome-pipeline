@@ -1,0 +1,63 @@
+# qpAdm setup for a West Asian target: right ("outgroup") populations, left
+# ("source") populations, and the models to test.
+#
+# qpAdm asks a different question from step 5's admixture fit. Step 5 always
+# returns percentages that sum to 100, whatever you give it; it cannot tell you
+# that the model is wrong. qpAdm tests whether a set of sources can explain the
+# target at all, and returns a p-value. A low p-value means the model is
+# rejected: the sources genuinely cannot produce this genome, no matter what
+# weights you choose. That is the diagnostic step 5 lacks.
+#
+# The rule that governs the right set: a right population must be differently
+# related to the sources, and must NOT be descended from any of them. Breaking
+# the second half invalidates the test, so a few of the obvious candidates are
+# deliberately absent -- see the notes.
+#
+# Columns: kind, name, aadr_groups (";"-separated), options, note
+#   kind = right | left | model
+#   for a model, aadr_groups holds the left names in order
+#   options: drop_right:A,B removes those rights for that model only
+#
+# AADR v66.p1 Human Origins. Sample counts and median SNP coverage were read
+# from the release's own .anno file; anything thinner than ~90k Human Origins
+# SNPs was left out, because a sparse right population weakens every test.
+
+# -- right populations -------------------------------------------------------
+# Deep outgroups, none of them descended from the sources below.
+right	Mbuti	Mbuti	-	Central African; the deepest split available, anchors the tree
+right	Papuan	Papuan	-	Near Oceanian; separates Eurasian from non-Eurasian drift
+right	Han	Han	-	East Asian; gives the test power against East Asian ancestry
+right	Atayal	Atayal	-	Taiwan; a second East Asian axis, so Han is not load-bearing alone
+right	Karitiana	Karitiana	-	Amazonian; carries the Ancient North Eurasian signal
+right	Chukchi	Chukchi	-	Northeast Siberian; Siberian drift distinct from Han
+right	Kostenki_UP	Russia_Kostenki_UP	-	~37,000 BP European; predates every source here
+right	Loschbour	Luxembourg_Loschbour_Mesolithic	-	Western hunter-gatherer
+#
+# NOT in the right set, on purpose:
+#   Russia_Karelia_Mesolithic (EHG) and Georgia_KotiasKlde_Mesolithic (CHG)
+#   are both ancestral to Yamnaya, which is a source. Using an ancestor of a
+#   source as a right population breaks qpAdm's assumption and the p-value
+#   stops meaning anything. They are available in the panel if you want to
+#   model them as sources instead.
+#   Israel_Natufian has only ~18,500 Human Origins SNPs in this release, too
+#   thin to be useful.
+
+# -- left (source) populations ------------------------------------------------
+left	Iran_N	Iran_GanjDareh_N;Iran_TepeAbdulHosein_N	-	Zagros Neolithic farmer
+left	Anatolia_N	Turkey_N	-	Anatolian Neolithic farmer
+left	Steppe	Russia_Samara_EBA_Yamnaya	-	Yamnaya steppe pastoralist
+left	Levant_N	Israel_PPNB_LN;Jordan_PPNB_LN	-	Levantine Neolithic farmer; THIN -- 2 individuals, ~70k and ~254k SNPs, so read 4way_levant with that in mind
+left	East_Asian	Ami	-	stand-in for the East Asian component; Ami, not Han, so that no
+#				individual needs to be both an outgroup and a source at once
+left	CHG	Georgia_KotiasKlde_Mesolithic	-	Caucasus hunter-gatherer
+left	EHG	Russia_Karelia_Mesolithic	-	Eastern hunter-gatherer
+
+# -- models to test -----------------------------------------------------------
+# Ordered simplest first. Read them together: the useful finding is usually
+# which models are rejected, not the weights of the one that fits.
+model	2way_iran_anatolia	Iran_N;Anatolia_N	-	farmers only; expected to fail for anyone with steppe ancestry
+model	2way_iran_steppe	Iran_N;Steppe	-	Zagros plus steppe, no Anatolian contribution
+model	3way_classic	Iran_N;Anatolia_N;Steppe	-	the standard model for present-day West Asians
+model	4way_levant	Iran_N;Anatolia_N;Steppe;Levant_N	-	adds a Levantine farmer source
+model	4way_eastasian	Iran_N;Anatolia_N;Steppe;East_Asian	drop_right:Han,Atayal	tests the East Asian signal step 5 reported; both East Asian outgroups go, being cladal with the Ami source
+model	3way_chg	CHG;Anatolia_N;Steppe	-	Caucasus instead of Zagros, to see which fits the target better
