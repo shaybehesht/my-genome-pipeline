@@ -19,6 +19,7 @@ it in order — most people need only the first two rows.
 | **Know how long it takes** | [How long it takes](#how-long-it-takes) |
 | **Skip the slow build** | [Skipping the slow part](#skipping-the-slow-part) |
 | **Know which dataset does what** | [docs/DATASETS.md](docs/DATASETS.md) — a table per step |
+| **See where a population came from** | [docs/POPULATIONS.md](docs/POPULATIONS.md) — every population, count and source paper |
 | **Understand one step in depth** | the per-step sections below, Step 1 onward |
 | **Know what it cannot tell you** | [What none of this can tell you](docs/DATASETS.md#what-none-of-this-can-tell-you) |
 | **Host your own panels** | [docs/HOSTING.md](docs/HOSTING.md) |
@@ -77,40 +78,55 @@ regional percentages come back with. Both panels keep a thin global layer so
 ancestry from outside the region still shows up rather than being forced into
 the nearest local group.
 
-**`-p iran`** — 78 populations in 15 regions:
+**`-p iran`** — 153 populations, 2,945 individuals:
 
-| Region | n | For example |
-|---|---|---|
-| Iran | 8 | Iranian_Mazandaran, Iranian_Lorestan, Iranian_Fars |
-| Caucasus | 21 | Armenia, Georgia, Azerbaijan |
-| Arabia | 8 | Saudi Arabia, Yemen, United Arab Emirates |
-| Central_Asia | 6 | Turkmenistan, Uzbekistan, Tajikistan |
-| North_Africa | 6 | Egypt, Morocco, Tunisia |
-| Levant | 5 | Lebanon, Syria, Jordan |
-| South_Asia | 5 | Pakistan, India, Bangladesh |
-| Anatolia, Mesopotamia, Kurdish_Yazidi | 2 each | Turkey, Cyprus; Assyrian, Jew_Iraqi; Kurd, Ezid |
-| Europe, Africa, East_Asia, Americas, Oceania | 13 total | the global context layer |
+| Region | Populations | Individuals | For example |
+|---|---|---|---|
+| South_Asia | 52 | 980 | ITU, STU, BEB |
+| Europe | 6 | 344 | Russian, French, Italian_North |
+| Levant | 12 | 306 | Druze, Palestinian, BedouinA |
+| Caucasus | 24 | 267 | Adygei, Georgian, Ossetian |
+| East_Asia | 2 | 213 | Han, Japanese |
+| Central_Asia | 12 | 209 | Kazakh, Uzbek, Tajik |
+| North_Africa | 12 | 135 | Mozabite, Egyptian, Moroccan |
+| Arabia | 9 | 122 | Yemeni_Highlands, Yemeni_Northwest, Yemeni_Desert |
+| Iran | 8 | 96 | Iranian_Zoroastrian, Iranian_Non_Zoroastrian, Iranian_Lorestan |
+| Africa | 3 | 82 | Yoruba, Mbuti, Somali |
+| Anatolia | 7 | 79 | Turkish, Turkish_Trabzon, Jew_Turkish |
+| Oceania | 1 | 46 | Papuan |
+| Americas | 1 | 27 | Karitiana |
+| Mesopotamia | 2 | 23 | Assyrian, Jew_Iraqi |
+| Kurdish_Yazidi | 2 | 16 | Ezid, Kurd |
 
-**`-p europe`** — 66 populations in 14 regions:
+**`-p europe`** — 51 populations, 1,465 individuals:
 
-| Region | n | For example |
-|---|---|---|
-| Balkans | 9 | Croatian, Serbian, Croatian_Serb |
-| Eastern_Europe | 9 | Russian, Russian_Archangelsk_Krasnoborsky |
-| Italy | 7 | Sardinian, Italian_North, Italian_Central |
-| Western_Europe | 6 | French, Belgian, Dutch |
-| Scandinavia | 5 | Icelandic, Norwegian, Swedish |
-| North_Africa | 5 | Moroccan, Mozabite, Egyptian |
-| British_Isles | 4 | Orcadian, English, Scottish |
-| Baltic_Finnic | 4 | Lithuanian, Latvian, Estonian |
-| Iberia | 4 | Basque, Spanish_North, Spanish |
-| Central_Europe | 4 | Czech, Polish, Hungarian |
-| Caucasus, Levant | 3 each | Armenian, Georgian, Adygei; Druze, Palestinian, Lebanese |
-| Anatolia, Arabia | 3 total | Turkish; BedouinA, BedouinB |
+| Region | Populations | Individuals | For example |
+|---|---|---|---|
+| Iberia | 3 | 292 | Spanish, Basque, Spanish_North |
+| Eastern_Europe | 9 | 191 | Russian, Mordovian, Chuvash |
+| Italy | 6 | 176 | Italian_North, Sardinian, Italian_South |
+| Levant | 3 | 174 | Druze, Palestinian, Lebanese |
+| North_Africa | 5 | 93 | Mozabite, Egyptian, Moroccan |
+| Western_Europe | 1 | 91 | French |
+| Arabia | 2 | 90 | BedouinA, BedouinB |
+| Caucasus | 3 | 87 | Adygei, Georgian, Armenian |
+| Balkans | 6 | 62 | Greek, Bulgarian, Romanian |
+| British_Isles | 3 | 59 | Orcadian, English, Scottish |
+| Anatolia | 1 | 48 | Turkish |
+| Baltic_Finnic | 3 | 39 | Finnish, Estonian, Lithuanian |
+| Central_Europe | 3 | 34 | Hungarian, Czech, Polish |
+| Scandinavia | 3 | 29 | Icelandic, Norwegian, Saami |
 
-There is **no Irish group in the AADR**. The closest are Orcadian (30
-individuals), English (22), Scottish (7) and Icelandic (14), so Irish ancestry
-lands in British_Isles under one of those labels.
+**Which source each population comes from** — every one of these, with how
+many individuals carry it and the paper that first published the data — is in
+[docs/POPULATIONS.md](docs/POPULATIONS.md).
+
+There is no **present-day** Irish group in the AADR, so in the regional zoom
+Irish ancestry lands in British_Isles as Orcadian (30 individuals), English
+(22) or Scottish (7). The ancient layer is much better served: the AADR has
+104 ancient individuals from Ireland in 11 groups, Mesolithic to Viking, and
+`Ireland_EarlyMedieval` (38) and `Ireland_MN` (27) can both be used as qpAdm
+sources. See [Irish ancestry, present-day vs ancient](docs/POPULATIONS.md#irish-ancestry-present-day-vs-ancient).
 
 #### The ancient sources qpAdm tests (step 8)
 
