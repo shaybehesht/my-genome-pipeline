@@ -13,8 +13,8 @@ dependencies:
   - python=3.11
 
   # Reading and subsetting the VCF, and the reference panels.
-  - bcftools>=1.18        # every step that touches genotypes
-  - htslib>=1.18          # htsfile, bgzip, tabix
+  - bcftools>=1.20        # every step that touches genotypes
+  - htslib>=1.20          # htsfile, bgzip, tabix
   - plink2                # PCA, LD pruning, panel preparation
   - zstd                  # the panels are .tar.zst
   - curl                  # downloads in steps 2, 4, 5, 8, 9
