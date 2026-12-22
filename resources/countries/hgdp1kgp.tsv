@@ -1,0 +1,99 @@
+# Population -> country for the HGDP + 1000 Genomes panel (step 2).
+#
+# Columns: population, country, exclude_as_source, note
+#   population         as it appears in the panel's labels.tsv
+#   country            the label the country report groups by
+#   exclude_as_source  1 = recently admixed, so not usable as a source population
+#   note               where the samples were actually collected
+#
+# The country is WHERE THE REFERENCE PEOPLE WERE SAMPLED. It is not a claim
+# about where anyone's ancestors lived, and several of these populations live
+# across a border from where they were sampled.
+#
+# Two countries are split, because one label would merge populations that are
+# not genetically close: Russia (Caucasus) vs Russia (Siberia) vs Russia, and
+# China vs China (Xinjiang). Merging Adygei with Yakut, or Han with Uygur,
+# would produce a "Russia" or "China" percentage that means nothing.
+#
+# CEU has no country: it is Utah residents of northern and western European
+# descent, collected by CEPH, so it is labelled by the ancestry it represents.
+population	country	exclude_as_source	note
+# -- Africa -------------------------------------------------------------
+YRI	Nigeria	0	Yoruba in Ibadan
+ESN	Nigeria	0	Esan
+Yoruba	Nigeria	0	HGDP Yoruba
+GWD	Gambia	0	Gambian, Western Divisions
+MSL	Sierra Leone	0	Mende
+LWK	Kenya	0	Luhya in Webuye
+BantuKenya	Kenya	0	HGDP Bantu
+Mandenka	Senegal	0	HGDP Mandenka
+BantuSouthAfrica	South Africa	0	HGDP Bantu
+ACB	Barbados	1	African Caribbean; recently admixed
+ASW	United States	1	African ancestry in the southwest US; recently admixed
+# -- Americas -----------------------------------------------------------
+MXL	Mexico	1	Mexican ancestry in Los Angeles; recently admixed
+Maya	Mexico	0	HGDP Maya
+Pima	Mexico	0	HGDP Pima
+CLM	Colombia	1	Colombian in Medellin; recently admixed
+Colombian	Colombia	0	HGDP Colombian
+PEL	Peru	1	Peruvian in Lima; recently admixed
+PUR	Puerto Rico	1	Puerto Rican; recently admixed
+Karitiana	Brazil	0	HGDP Karitiana
+Surui	Brazil	0	HGDP Surui
+# -- Central and South Asia ---------------------------------------------
+PJL	Pakistan	0	Punjabi in Lahore
+Balochi	Pakistan	0	Balochistan; the Baloch live across the Iranian border too
+Brahui	Pakistan	0	Balochistan
+Makrani	Pakistan	0	Makran coast, Balochistan
+Pathan	Pakistan	0	Khyber Pakhtunkhwa
+Sindhi	Pakistan	0	Sindh
+Kalash	Pakistan	0	Chitral
+Burusho	Pakistan	0	Hunza, Gilgit-Baltistan
+Hazara	Pakistan (Hazara)	1	Hazara in Pakistan, of Afghan origin; admixed
+ITU	India	0	Indian Telugu, sampled in the UK
+GIH	India	0	Gujarati Indian, sampled in Houston
+STU	Sri Lanka	0	Sri Lankan Tamil, sampled in the UK
+BEB	Bangladesh	0	Bengali in Bangladesh
+# -- East Asia ----------------------------------------------------------
+CHB	China	0	Han Chinese in Beijing
+CHS	China	0	Southern Han Chinese
+CDX	China	0	Chinese Dai in Xishuangbanna
+Han	China	0	HGDP Han
+Dai	China	0	HGDP Dai
+Daur	China	0	HGDP Daur
+Hezhen	China	0	HGDP Hezhen
+Lahu	China	0	HGDP Lahu
+Miao	China	0	HGDP Miao
+Mongola	China	0	HGDP Mongolian
+Naxi	China	0	HGDP Naxi
+Oroqen	China	0	HGDP Oroqen
+She	China	0	HGDP She
+Tu	China	0	HGDP Tu
+Tujia	China	0	HGDP Tujia
+Xibo	China	0	HGDP Xibo
+Yi	China	0	HGDP Yi
+Uygur	China (Xinjiang)	1	Uyghur; admixed between East and West Eurasia
+JPT	Japan	0	Japanese in Tokyo
+Japanese	Japan	0	HGDP Japanese
+KHV	Vietnam	0	Kinh in Ho Chi Minh City
+Cambodian	Cambodia	0	HGDP Cambodian
+Yakut	Russia (Siberia)	0	HGDP Yakut; kept apart from European Russia
+# -- Europe -------------------------------------------------------------
+CEU	Northwest Europe	0	Utah residents of northern and western European descent
+GBR	United Kingdom	0	British in England and Scotland
+Orcadian	United Kingdom	0	Orkney Islands
+FIN	Finland	0	Finnish in Finland
+IBS	Spain	0	Iberian populations in Spain
+French	France	0	HGDP French
+Basque	France	0	HGDP Basque, sampled in France
+TSI	Italy	0	Toscani in Italia
+Tuscan	Italy	0	HGDP Tuscan
+Italian	Italy	0	HGDP Bergamo, northern Italy
+Sardinian	Italy	0	HGDP Sardinian
+Russian	Russia	0	HGDP Russian
+Adygei	Russia (Caucasus)	0	Republic of Adygea; kept apart from European Russia
+# -- Middle East and North Africa ---------------------------------------
+Druze	Israel	0	Mount Carmel; the Druze also live in Lebanon and Syria
+Palestinian	Israel	0	central Israel
+Bedouin	Israel	0	Negev
+Mozabite	Algeria	0	Mzab valley; North African, not Middle Eastern

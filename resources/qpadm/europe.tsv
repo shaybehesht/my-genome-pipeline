@@ -1,0 +1,47 @@
+# qpAdm setup for a European target: right ("outgroup") populations, left
+# ("source") populations, and the models to test.
+#
+# Same shape as west_asia.tsv, different sources. Present-day Europeans are
+# conventionally modelled from three ancestries that met between roughly 9,000
+# and 4,000 years ago: western hunter-gatherers who were already there,
+# Anatolian farmers who arrived with agriculture, and steppe pastoralists who
+# arrived in the Bronze Age. Whether a fourth source is needed, and which, is
+# what the later models test.
+#
+# The rule that governs the right set: a right population must be differently
+# related to the sources, and must NOT be descended from any of them. That is
+# why Loschbour is a source here rather than an outgroup -- it is the western
+# hunter-gatherer proxy, so it cannot also sit on the right. Kostenki_UP
+# replaces it, being older than every source.
+#
+# Columns: kind, name, aadr_groups (";"-separated), options, note
+#   kind = right | left | model
+#   for a model, aadr_groups holds the left names in order
+#   options: drop_right:A,B removes those rights for that model only
+#
+# AADR v66.p1 Human Origins.
+
+# -- right populations -------------------------------------------------------
+right	Mbuti	Mbuti	-	Central African; the deepest split available, anchors the tree
+right	Papuan	Papuan	-	Near Oceanian; separates Eurasian from non-Eurasian drift
+right	Han	Han	-	East Asian; gives the test power against East Asian ancestry
+right	Atayal	Atayal	-	Taiwan; a second East Asian axis, so Han is not load-bearing alone
+right	Karitiana	Karitiana	-	Amazonian; carries the Ancient North Eurasian signal
+right	Chukchi	Chukchi	-	Northeast Siberian; Siberian drift distinct from Han
+right	Kostenki_UP	Russia_Kostenki_UP	-	~37,000 BP European; predates every source here
+right	Iran_N	Iran_GanjDareh_N	-	Zagros Neolithic; differently related to the European sources, and no European source descends from it
+
+# -- left (source) populations -----------------------------------------------
+left	WHG	Luxembourg_Loschbour_Mesolithic;Hungary_EN_HG_Koros	-	Western hunter-gatherer
+left	Anatolia_N	Turkey_N	-	Anatolian Neolithic farmer
+left	Steppe	Russia_Samara_EBA_Yamnaya	-	Yamnaya steppe pastoralist
+left	EHG	Russia_Karelia_Mesolithic	-	Eastern hunter-gatherer
+left	CHG	Georgia_KotiasKlde_Mesolithic	-	Caucasus hunter-gatherer
+left	Levant_N	Israel_PPNB_LN;Jordan_PPNB_LN	-	Levantine Neolithic farmer; THIN -- 2 individuals, so read any model using it with that in mind
+
+# -- models ------------------------------------------------------------------
+model	2way_farmer_hg	Anatolia_N;WHG	-	farmers and foragers only; expected to fail for anyone with steppe ancestry, which is nearly every European
+model	3way_classic	Anatolia_N;WHG;Steppe	-	the standard model for present-day Europeans; the one most are expected to fit
+model	3way_no_whg	Anatolia_N;Steppe;CHG	-	drops the hunter-gatherer source, to see whether it is really needed
+model	4way_ehg	Anatolia_N;WHG;Steppe;EHG	-	adds eastern hunter-gatherer separately from the steppe that carries it
+model	4way_levant	Anatolia_N;WHG;Steppe;Levant_N	-	adds a Levantine farmer source, relevant around the Mediterranean

@@ -1,0 +1,88 @@
+# Reference groups for local ancestry (steps 10 and 11).
+#
+# RFMix asks which ancestry each stretch of a chromosome came from. It can only
+# answer for groups it can actually tell apart, and only where it has enough
+# reference haplotypes to learn from. Those two constraints decide this file,
+# not what would be most interesting to know.
+#
+# What is NOT here, and why:
+#
+#   Caucasus. Adygei is the only Caucasus population in HGDP+1kGP and it has
+#   15 people. That is far too few to be a reference population, so Adygei is
+#   folded into Europe. This is a real loss: for a West Asian genome the
+#   Caucasus is often the most interesting signal, and local ancestry cannot
+#   currently resolve it.
+#
+#   Iran. There are no Iranian samples in HGDP+1kGP at all.
+#
+# Indus is kept separate from SouthAsia because the Baloch, Brahui and Makrani
+# cluster sits closer to the Iranian plateau than to the Gangetic populations,
+# and for a West Asian genome that distinction carries information. Expect it
+# to be the least reliable call in the set: the two are close, and step 11
+# measures how often they are confused rather than assuming they are not.
+#
+# Columns: group, population
+# Populations are HGDP+1kGP labels as they appear in the panel's labels.tsv.
+
+Africa	YRI
+Africa	ESN
+Africa	MSL
+Africa	GWD
+Africa	LWK
+Africa	Yoruba
+Africa	Mandenka
+Africa	BantuKenya
+Africa	BantuSouthAfrica
+
+Europe	CEU
+Europe	IBS
+Europe	TSI
+Europe	FIN
+Europe	GBR
+Europe	French
+Europe	Sardinian
+Europe	Russian
+Europe	Basque
+Europe	Orcadian
+Europe	Tuscan
+Europe	Bergamo
+Europe	Adygei
+
+MiddleEast	Bedouin
+MiddleEast	Palestinian
+MiddleEast	Druze
+
+Indus	Makrani
+Indus	Brahui
+Indus	Balochi
+Indus	Pathan
+Indus	Sindhi
+Indus	Burusho
+Indus	Kalash
+
+SouthAsia	GIH
+SouthAsia	ITU
+SouthAsia	STU
+SouthAsia	BEB
+SouthAsia	PJL
+
+EastAsia	CHB
+EastAsia	JPT
+EastAsia	CHS
+EastAsia	CDX
+EastAsia	KHV
+EastAsia	Han
+EastAsia	Japanese
+EastAsia	Dai
+EastAsia	Lahu
+EastAsia	She
+EastAsia	Tujia
+EastAsia	Yi
+EastAsia	Miao
+EastAsia	Naxi
+EastAsia	Oroqen
+EastAsia	Daur
+EastAsia	Hezhen
+EastAsia	Mongola
+EastAsia	Tu
+EastAsia	Xibo

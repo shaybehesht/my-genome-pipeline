@@ -1,0 +1,62 @@
+# Measured accuracy for the augmented panel -- and the reason it is NOT the
+# default. Everything below was measured, not argued.
+#
+# The idea was sound: HGDP+1kGP has no Iranian, Caucasus or Central Asian
+# population, so ancestry from any of them is forced into Europe, MiddleEast
+# or Indus. AADR's Human Origins release has all three. Adding them should
+# close the gap.
+#
+# It does not. It makes local ancestry substantially worse.
+#
+# How this was measured: the same harness as accuracy.tsv
+# (tests/simulate_admixed_haplotypes.py + tests/score_local_ancestry.py),
+# 10 synthetic genomes per condition, chr22, -G 10 -c 0.2 -n 5, donors held
+# out, reference balanced to the smallest group, and -- unlike accuracy.tsv --
+# an even mixture across whatever groups the condition has, so the four runs
+# are comparable with each other.
+#
+#   panel                               markers  groups  per-haplotype
+#   original                             23,446       6          84.7%
+#   intersected with the HO array         5,591       6          80.6%
+#   + Iran                                5,591       7          60.8%
+#   + Iran, Caucasus, CentralAsia         5,591       9          64.4%
+#
+# Two separate things were going on, and only one of them was the problem:
+#
+#   Thinning to the array costs 4.1 points (84.7 -> 80.6). That is far less
+#   than feared. The Human Origins array is ascertained for population
+#   discrimination, so its 5,591 sites carry more ancestry information per
+#   marker than 23,446 near-random common variants. Marker count was never
+#   the obstacle.
+#
+#   Adding the groups costs 16 to 20 points. That is the obstacle.
+#
+# The new labels themselves, where they appear:
+#
+#   group, recall (9-group run), recall (7-group run), confused_with
+Iran	0.524	0.197	MiddleEast, SouthAsia, Indus, Europe
+Caucasus	0.247	-	MiddleEast, Indus
+CentralAsia	0.211	-	MiddleEast
+#
+# Why. These three populations sit in the middle of the same cline that
+# already breaks Indus, and the middle of a cline has no boundary for a
+# classifier to learn. Iran bleeds in every direction at once -- MiddleEast
+# 28.7%, SouthAsia 24.2%, Indus 13.6%, Europe 12.3% -- which is the same shape
+# the PCA shows: a position between everything rather than inside anything.
+# Adding labels to the middle of a continuum does not create a boundary, it
+# just creates more ways to be wrong, and the existing groups lose accuracy to
+# the new neighbours they now have to compete with.
+#
+# Size is the other half. Every group in this panel under roughly 150
+# individuals is unreliable: Indus has 151 and scores 43-65%; Iran has 62 and
+# scores 20-52%. 62 array-genotyped individuals cannot carry a reference group
+# that sits where this one sits.
+#
+# What this result does NOT say: that an Iranian label is impossible. It says
+# that 62 of them, on an array, in the middle of a cline, are not enough. A
+# few hundred Iranian whole genomes -- Iranome, if that request is granted --
+# would be a different experiment, and worth running.
+#
+# Run it yourself:
+#   bash scripts/10_prepare_local_ref.sh -c 22 -o reference/local_ancestry_plus \
+#        -g resources/rfmix/regional_plus.tsv -A resources/rfmix/augment_aadr.tsv

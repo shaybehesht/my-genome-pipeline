@@ -1,0 +1,69 @@
+# Neanderthal ancestry by f4 ratio.
+#
+# The estimate is a ratio of two f4 statistics:
+#
+#   alpha = f4(Altai, Chimp; X, Mbuti) / f4(Altai, Chimp; Vindija, Mbuti)
+#
+# The numerator measures how much more allele sharing a Neanderthal has with X
+# than with an African who has essentially none. The denominator measures the
+# same quantity for a genome that *is* Neanderthal. Their ratio is the fraction
+# of X's ancestry that traces to a Neanderthal-related source.
+#
+# Why two different Neanderthals: Altai sits in the statistic's first position
+# and Vindija supplies the denominator. Using one individual in both places
+# would make the drift private to that individual cancel in a way that inflates
+# the answer. Altai and Vindija are separate genomes, so the ratio measures
+# shared Neanderthal ancestry rather than one Neanderthal's own history.
+#
+# Honest limit: the Human Origins array was designed by looking at present-day
+# human variation, so it under-samples sites where archaic ancestry is visible.
+# Absolute percentages from it are biased, and probably biased low. What the
+# array does support is comparison -- your value next to a French, Han or
+# Yoruba value computed exactly the same way. Read the ranking, not the decimal.
+#
+# Columns: kind, name, value, options, note
+#   pop      a population the dataset needs
+#   test     a population to estimate ancestry for (also included in the panel)
+#   template a ratio, as five names: f4(1,2;3,4)/f4(1,2;5,4); @TEST is filled in
+#            with each test population in turn
+
+# -- archaic and outgroup -----------------------------------------------------
+pop	Altai	Altai_Neanderthal	-	high-coverage Neanderthal, ~122,000 BP; 564k Human Origins SNPs
+pop	Vindija	VindijaCave_Neanderthal	-	a second Neanderthal, ~52,000 BP; the default denominator
+pop	Chagyrskaya	ChagyrskayaCave_Neanderthal	-	a third Neanderthal; an independent denominator for the cross-check
+pop	Chimp	Chimpanzee	-	the outgroup that polarises the statistic
+
+# -- African reference --------------------------------------------------------
+# Mbuti is the default: it is the most basal of the available African groups and
+# has taken the least Eurasian back-migration, so it comes closest to the
+# "no Neanderthal ancestry" baseline the statistic assumes.
+pop	Mbuti	Mbuti	-	African baseline
+
+# -- populations to estimate --------------------------------------------------
+# These are the published anchors. If the numbers below do not come out in the
+# expected order -- Africans near zero, East Asians above Europeans -- then the
+# setup is wrong and nothing else here should be believed.
+test	Yoruba	Yoruba	-	West African; expected near zero, slightly above it
+test	French	French	-	published ~1.8-2.0%
+test	Sardinian	Sardinian	-	European, published similar to French
+test	Han	Han	-	East Asian; published above Europeans
+test	Dai	Dai	-	a second East Asian
+test	Papuan	Papuan	-	Near Oceanian; also carries Denisovan ancestry
+test	Karitiana	Karitiana	-	Amazonian
+test	Iranian	Iranian	-	present-day Iranian
+test	Georgian	Georgian	-	South Caucasus
+test	Armenian	Armenian	-	South Caucasus
+test	Turkish	Turkish	-	Anatolia
+test	Druze	Druze	-	Levant
+test	Russian	Russian	-	Eastern Europe
+test	Basque	Basque	-	Western Europe
+
+# -- the ratios ---------------------------------------------------------------
+template	neanderthal	Altai;Chimp;@TEST;Mbuti;Vindija	-	the headline estimate
+template	neanderthal_chagyrskaya	Altai;Chimp;@TEST;Mbuti;Chagyrskaya	-	same statistic, a different Neanderthal as denominator; the two should agree
+#
+# Denisovan ancestry is NOT estimated here. The same ratio needs two
+# independent Denisovan genomes, one to anchor the statistic and one for the
+# denominator, and this release has only the one Denisova Cave individual.
+# Putting it in both positions gives a number that is guaranteed to come out
+# near 1 and means nothing.

@@ -1,0 +1,74 @@
+# Coordinates for every reference population the pipeline can place on a map.
+# Extracted from the AADR v66.p1 Human Origins .anno release, which carries a
+# latitude and longitude for each sample. Values are the median over the group's
+# individuals. date_bp 0 means present-day. rfmix_group is the label from
+# resources/rfmix/regional.tsv, or '-' for populations outside that panel.
+population	rfmix_group	lat	lon	date_bp	country	n
+Adygei	Europe	44.00	39.00	0	Russia	48
+Ami	-	22.80	121.20	0	Taiwan	12
+Armenian	-	40.16	44.49	0	Armenia	15
+Azeri	-	40.06	47.19	0	Azerbaijan	12
+BEB	SouthAsia	23.76	90.39	0	Bangladesh	94
+Balochi	Indus	30.50	66.50	0	Pakistan	45
+BantuKenya	Africa	-3.00	37.00	0	Kenya	19
+Basque	Europe	43.00	0.00	0	France	54
+BedouinA	MiddleEast	31.00	35.00	0	Israel	50
+BedouinB	MiddleEast	31.00	35.00	0	Israel	40
+Brahui	Indus	30.50	66.50	0	Pakistan	49
+Burusho	Indus	36.50	74.00	0	Pakistan	49
+CDX	EastAsia	22.00	100.80	0	China	98
+CEU	Europe	40.76	-111.89	0	USA	99
+CHB	EastAsia	39.92	116.38	0	China	105
+Dai	EastAsia	21.00	100.00	0	China	24
+Daur	EastAsia	48.50	124.00	0	China	18
+Druze	MiddleEast	32.00	35.00	0	Israel	83
+ESN	Africa	6.50	6.00	0	Nigeria	109
+French	Europe	46.00	2.00	0	France	91
+GBR	Europe	51.19	-3.00	0	United Kingdom	78
+GIH	SouthAsia	23.20	72.70	0	USA	88
+GWD	Africa	13.45	-16.58	0	Gambia	106
+Georgia_KotiasKlde_Mesolithic	-	42.28	43.28	9677	Georgia	2
+Georgian	-	42.38	41.85	0	Georgia	24
+Han	EastAsia	32.27	114.00	0	China	153
+Hazara	-	33.50	70.00	0	Pakistan	29
+Hezhen	EastAsia	47.50	133.50	0	China	19
+IBS	Europe	39.58	-1.90	0	Spain	22
+Iran_GanjDareh_N	-	34.45	48.12	9900	Iran	17
+Iran_TepeAbdulHosein_N	-	34.19	48.37	9921	Iran	3
+Iranian	-	35.59	51.46	0	Iran	39
+Iranian_Bandari	-	27.18	56.27	0	Iran	8
+Iranian_Non_Zoroastrian	-	33.99	52.21	0	Iran	17
+Israel_PPNB_LN	-	32.70	35.27	9591	Israel	1
+JPT	EastAsia	37.85	139.00	0	Japan	103
+Japanese	EastAsia	38.00	138.00	0	Japan	60
+Jordan_PPNB_LN	-	30.42	35.46	8850	Jordan	1
+KHV	EastAsia	10.80	106.65	0	Vietnam	85
+Kalash	Indus	35.99	71.50	0	Pakistan	41
+LWK	Africa	1.30	36.80	0	Kenya	94
+MSL	Africa	7.88	-11.19	0	Sierra Leone	78
+Makrani	Indus	26.00	64.00	0	Pakistan	47
+Mandenka	Africa	12.00	-12.00	0	Senegal	43
+Miao	EastAsia	28.00	109.00	0	China	22
+Mongola	EastAsia	45.00	111.00	0	China	17
+Naxi	EastAsia	26.00	100.00	0	China	20
+Orcadian	Europe	59.00	-3.00	0	United Kingdom	30
+Oroqen	EastAsia	50.43	126.50	0	China	20
+PJL	SouthAsia	31.55	74.34	0	Pakistan	87
+Palestinian	MiddleEast	32.00	35.00	0	Israel	83
+Pathan	Indus	33.49	70.50	0	Pakistan	43
+Russia_Karelia_Mesolithic	-	61.94	35.26	8125	Russia	16
+Russia_Samara_EBA_Yamnaya	-	53.59	50.68	4915	Russia	46
+Russian	Europe	59.52	40.00	0	Russia	98
+Sardinian	Europe	40.00	9.00	0	Italy	58
+She	EastAsia	27.00	119.00	0	China	22
+TSI	Europe	40.00	9.00	0	Italy	108
+Tajik	-	39.37	68.52	0	Tajikistan	23
+Tu	EastAsia	36.00	101.00	0	China	22
+Tujia	EastAsia	29.00	109.00	0	China	21
+Turkey_N	-	40.30	29.61	8272	Turkey	68
+Turkmen	-	42.46	59.61	0	Uzbekistan	6
+Uzbek	-	41.30	69.27	0	Uzbekistan	25
+Xibo	EastAsia	43.50	81.50	0	China	18
+YRI	Africa	7.40	3.92	0	Nigeria	150
+Yi	EastAsia	28.00	103.00	0	China	20
+Yoruba	Africa	7.40	3.90	0	Nigeria	45

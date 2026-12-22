@@ -1,0 +1,54 @@
+# MEASURED AND NOT RECOMMENDED. This file works, and using it makes local
+# ancestry worse: overall accuracy falls from 84.7% to 60-64%, and none of the
+# three groups it adds reaches even 53% recall. resources/rfmix/accuracy_plus.tsv
+# has the numbers and the reason. It is kept because the negative result is
+# worth having, and because the same machinery will be worth rerunning the day
+# a few hundred Iranian whole genomes exist. Do not make it the default.
+#
+# Extra reference groups, taken from the AADR Human Origins release's
+# present-day samples. Use with resources/rfmix/regional_plus.tsv, which moves
+# Adygei out of Europe so the Caucasus group is not split across two files.
+#
+# These three groups fill the hole that breaks the six-group panel: there is no
+# Iranian, Caucasian or Central Asian label in HGDP+1kGP at all, so ancestry
+# from any of them is forced into Europe, MiddleEast or Indus.
+#
+# Why these populations and not their neighbours:
+#   Iran        the general population only. Iranian_Zoroastrian (24) and
+#               Jew_Iranian (8) are strongly endogamous; folding them in would
+#               widen the class the way Kalash widens Indus.
+#   Caucasus    South and West Caucasus, which sit between Anatolia and Iran.
+#               The Turkic Caucasus (Karachai, Balkar, Nogai, Kumyk) is left
+#               out because it carries East Asian ancestry that would compete
+#               with the EastAsia label; the Northeast Caucasian isolates
+#               (Lezgin, Avar, Chechen, Dargin, Lak, Tabasaran) are left out
+#               for drift.
+#   CentralAsia the home region's own frontier. Tajik is Iranian-speaking; Uzbek,
+#               Turkmen and Karakalpak are Turkic and do carry East Asian
+#               ancestry. That is a true description of the region rather than
+#               a clean one, and the accuracy test is what decides whether the
+#               group holds together.
+#
+# AADR Human Origins also contains the HGDP and 1000 Genomes samples. Every
+# population here was checked to carry no individual that is already in
+# HGDP+1kGP, so nobody is counted twice. Adygei is HGDP, so it is NOT taken
+# from here -- regional_plus.tsv moves the HGDP copy into Caucasus.
+#
+# group, population
+Iran	Iranian_Non_Zoroastrian
+Iran	Iranian_Mazandaran
+Iran	Iranian_Lorestan
+Iran	Iranian_Fars
+Iran	Iranian_Unspecified
+Iran	Iranian_Bandari
+Caucasus	Georgian
+Caucasus	Ossetian
+Caucasus	Armenian
+Caucasus	Azeri
+Caucasus	Abkhasian
+Caucasus	Kabardinian
+Caucasus	Armenian_Hemsheni
+CentralAsia	Uzbek
+CentralAsia	Tajik
+CentralAsia	Karakalpak
+CentralAsia	Turkmen

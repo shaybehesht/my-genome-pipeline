@@ -1,0 +1,26 @@
+# Sampling locations that the AADR .anno file lacks or records wrongly.
+# The report uses the AADR coordinate for every population not listed here.
+# lat/lon "-" means: do not put this population on the map.
+# These are places where reference people were sampled, nothing more.
+population	lat	lon	note
+TSI	43.77	11.25	Tuscany (Florence area), the 1000 Genomes sampling site; AADR gives 40.0 N 9.0 E, which is Sardinia
+Tuscan	43.00	11.00	HGDP-CEPH published coordinate
+Italian	46.00	10.00	HGDP-CEPH published coordinate (Bergamo)
+Bedouin	31.00	35.00	AADR coordinate for BedouinA and BedouinB, the same HGDP samples
+Sindhi	25.49	69.00	AADR coordinate for Sindhi_Pakistan, the same HGDP samples
+FIN	60.17	24.93	Helsinki; AADR has none for FIN and 60.2 N 24.9 E for Finnish
+JPT	35.68	139.69	Tokyo, the stated sampling site; AADR gives 37.85 N 139.0 E
+LWK	0.62	34.77	Webuye, the stated sampling site; AADR gives 1.3 N 36.8 E
+Colombian	3.00	-68.00	HGDP-CEPH published coordinate
+Maya	19.00	-91.00	HGDP-CEPH published coordinate
+Lahu	22.00	100.00	HGDP-CEPH published coordinate
+Uygur	44.00	81.00	HGDP-CEPH published coordinate
+CEU	-	-	Sampled in Utah, USA, from people of northern and western European descent
+GIH	-	-	Sampled in Houston, USA, from people of Gujarati descent
+ITU	-	-	Sampled in the United Kingdom, from people of Telugu descent
+STU	-	-	Sampled in the United Kingdom, from people of Sri Lankan Tamil descent
+ASW	-	-	Sampled in the southwestern USA, from people of African descent
+MXL	-	-	Sampled in Los Angeles, USA, from people of Mexican descent
+CHS	-	-	Sampled at more than one site in southern China; no single coordinate
+BantuSouthAfrica	-	-	Pooled from several groups; no single coordinate
+Ezid	40.20	44.00	Armavir and Aragatsotn regions, Armenia, the locality AADR states; its coordinate (36.9 N 46.6 E) is in Iran

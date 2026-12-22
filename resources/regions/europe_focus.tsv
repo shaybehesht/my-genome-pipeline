@@ -1,0 +1,108 @@
+# Region definition for a fine-scale panel centred on Europe.
+#
+# Same format as iran_focus.tsv:
+#   match     group | country | locality
+#   value     the AADR "Group ID" (group, locality) or "Political Entity" (country)
+#   region    the bucket used for ancestry proportions
+#   label     population name to use, or - to keep the AADR Group ID
+#   locality  only for match=locality: substring that must appear in "Locality"
+#
+# Rules are tried in order and the first match wins. Individuals matching no
+# rule are left out of the panel.
+#
+# Counts in the comments are present-day individuals in AADR v66.p1 that pass
+# the curators' own quality assessment, before the panel's own QC.
+#
+# A caution for anyone from Ireland: AADR Human Origins has no Irish group.
+# The nearest sampled populations are Orcadian (30), English (22), Scottish
+# (7) and Icelandic (14). An Irish genome will land among those and should be
+# read as "Atlantic north-west Europe", not as any one of them. This is the
+# same limitation Iran has in HGDP+1kGP, and it is worth saying plainly rather
+# than letting a label imply precision the panel does not have.
+
+# -- Britain, Ireland and the North Atlantic --------------------------------
+group	Orcadian	British_Isles	-	-
+group	English	British_Isles	-	-
+group	Scottish	British_Isles	-	-
+group	Welsh	British_Isles	-	-
+group	Icelandic	Scandinavia	-	-
+
+# -- Scandinavia ------------------------------------------------------------
+group	Norwegian	Scandinavia	-	-
+group	Swedish	Scandinavia	-	-
+group	Danish	Scandinavia	-	-
+group	Saami	Scandinavia	-	-
+
+# -- Iberia -----------------------------------------------------------------
+group	Basque	Iberia	-	-
+group	Spanish_North	Iberia	-	-
+group	Spanish	Iberia	-	-
+group	Portuguese	Iberia	-	-
+
+# -- Italy and the islands ---------------------------------------------------
+group	Sardinian	Italy	-	-
+group	Italian_North	Italy	-	-
+group	Italian_Central	Italy	-	-
+group	Italian_South	Italy	-	-
+group	Sicilian	Italy	-	-
+group	Maltese	Italy	-	-
+group	Tuscan	Italy	-	-
+
+# -- France, the Low Countries and the German-speaking centre ----------------
+group	French	Western_Europe	-	-
+group	Belgian	Western_Europe	-	-
+group	Dutch	Western_Europe	-	-
+group	German	Western_Europe	-	-
+group	Austrian	Western_Europe	-	-
+group	Swiss	Western_Europe	-	-
+
+# -- Central Europe and the Balkans ------------------------------------------
+group	Czech	Central_Europe	-	-
+group	Polish	Central_Europe	-	-
+group	Hungarian	Central_Europe	-	-
+group	Slovak	Central_Europe	-	-
+group	Croatian	Balkans	-	-
+group	Croatian_Serb	Balkans	-	-
+group	Serbian	Balkans	-	-
+group	Bosnian	Balkans	-	-
+group	Albanian	Balkans	-	-
+group	Bulgarian	Balkans	-	-
+group	Romanian	Balkans	-	-
+group	Greek	Balkans	-	-
+group	Greek_WGA	Balkans	-	-
+
+# -- The Baltic and the Finnic north -----------------------------------------
+group	Lithuanian	Baltic_Finnic	-	-
+group	Latvian	Baltic_Finnic	-	-
+group	Estonian	Baltic_Finnic	-	-
+group	Finnish	Baltic_Finnic	-	-
+
+# -- Eastern Europe ----------------------------------------------------------
+group	Russian	Eastern_Europe	-	-
+group	Russian_Archangelsk_Krasnoborsky	Eastern_Europe	-	-
+group	Russian_Archangelsk_Leshukonsky	Eastern_Europe	-	-
+group	Russian_Archangelsk_Pinezhsky	Eastern_Europe	-	-
+group	Ukrainian	Eastern_Europe	-	-
+group	Ukrainian_North	Eastern_Europe	-	-
+group	Belarusian	Eastern_Europe	-	-
+group	Mordovian	Eastern_Europe	-	-
+group	Chuvash	Eastern_Europe	-	-
+
+# -- Context beyond Europe ---------------------------------------------------
+# Kept so a European genome is still placed against its neighbours rather than
+# against Europe alone. Without these the panel cannot tell a southern
+# European from someone with recent Anatolian or North African ancestry.
+group	Turkish	Anatolia	-	-
+group	Armenian	Caucasus	-	-
+group	Georgian	Caucasus	-	-
+group	Adygei	Caucasus	-	-
+group	Druze	Levant	-	-
+group	Palestinian	Levant	-	-
+group	Lebanese	Levant	-	-
+group	BedouinA	Arabia	-	-
+group	BedouinB	Arabia	-	-
+group	Moroccan	North_Africa	-	-
+group	Mozabite	North_Africa	-	-
+group	Egyptian	North_Africa	-	-
+group	Tunisian	North_Africa	-	-
+group	Saharawi	North_Africa	-	-

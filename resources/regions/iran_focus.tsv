@@ -1,0 +1,117 @@
+# Region definition for a fine-scale panel centred on Iran.
+#
+# Columns (tab separated):
+#   match     group | country | locality
+#   value     the AADR "Group ID" (group, locality) or "Political Entity" (country)
+#   region    the bucket used for ancestry proportions
+#   label     population name to use, or - to keep the AADR Group ID
+#   locality  only for match=locality: substring that must appear in "Locality"
+#
+# Rules are tried in order and the first match wins, so put specific rules
+# first. Individuals matching no rule are left out of the panel.
+#
+# Counts in the comments are present-day individuals in AADR v66.p1 that pass
+# the curators' own quality assessment, before the panel's own QC.
+
+# -- Iran -------------------------------------------------------------------
+# The "Iranian" group carries province-level localities, so split it.
+locality	Iranian	Iran	Iranian_Mazandaran	Mazandaran
+locality	Iranian	Iran	Iranian_Lorestan	Lorestan
+locality	Iranian	Iran	Iranian_Fars	Fars
+locality	Iranian	Iran	Iranian_Unspecified	Iran, modern
+group	Iranian_Zoroastrian	Iran	-	-
+group	Iranian_Non_Zoroastrian	Iran	-	-
+group	Iranian_Bandari	Iran	-	-
+group	Jew_Iranian	Iran	-	-
+
+# -- Kurdish and Yazidi (sampled in Russia and Armenia, not in Iran) ---------
+group	Kurd	Kurdish_Yazidi	-	-
+group	Ezid	Kurdish_Yazidi	-	-
+
+# -- Assyrian and Iraqi (transnational; keep as single populations) ---------
+group	Assyrian	Mesopotamia	-	-
+group	Jew_Iraqi	Mesopotamia	-	-
+
+# -- Caucasus ---------------------------------------------------------------
+country	Armenia	Caucasus	-	-
+country	Georgia	Caucasus	-	-
+country	Azerbaijan	Caucasus	-	-
+country	Abkhazia	Caucasus	-	-
+group	Adygei	Caucasus	-	-
+group	Ossetian	Caucasus	-	-
+group	Chechen	Caucasus	-	-
+group	Ingushian	Caucasus	-	-
+group	Kabardinian	Caucasus	-	-
+group	Balkar	Caucasus	-	-
+group	Karachai	Caucasus	-	-
+group	Lezgin	Caucasus	-	-
+group	Tabasaran	Caucasus	-	-
+group	Lak	Caucasus	-	-
+group	Avar	Caucasus	-	-
+group	Darginian	Caucasus	-	-
+group	Kaitag	Caucasus	-	-
+group	Kumyk	Caucasus	-	-
+group	Nogai_Stavropol	Caucasus	-	-
+group	Nogai_Astrakhan	Caucasus	-	-
+group	Armenian_Hemsheni	Caucasus	-	-
+
+# -- Anatolia ---------------------------------------------------------------
+country	Turkey	Anatolia	-	-
+country	Cyprus	Anatolia	-	-
+
+# -- Levant -----------------------------------------------------------------
+country	Lebanon	Levant	-	-
+country	Syria	Levant	-	-
+country	Jordan	Levant	-	-
+country	Israel	Levant	-	-
+country	Palestine	Levant	-	-
+
+# -- Arabia -----------------------------------------------------------------
+country	Saudi Arabia	Arabia	-	-
+country	Yemen	Arabia	-	-
+country	United Arab Emirates	Arabia	-	-
+country	Oman	Arabia	-	-
+country	Kuwait	Arabia	-	-
+country	Qatar	Arabia	-	-
+country	Bahrain	Arabia	-	-
+country	Iraq	Arabia	-	-
+
+# -- North Africa -----------------------------------------------------------
+country	Egypt	North_Africa	-	-
+country	Morocco	North_Africa	-	-
+country	Tunisia	North_Africa	-	-
+country	Algeria	North_Africa	-	-
+country	Libya	North_Africa	-	-
+country	Western Sahara	North_Africa	-	-
+
+# -- Central Asia -----------------------------------------------------------
+country	Turkmenistan	Central_Asia	-	-
+country	Uzbekistan	Central_Asia	-	-
+country	Tajikistan	Central_Asia	-	-
+country	Kazakhstan	Central_Asia	-	-
+country	Kyrgyzstan	Central_Asia	-	-
+group	Uyghur	Central_Asia	-	-
+
+# -- South Asia (Pakistan is the closest well-sampled neighbour) ------------
+country	Pakistan	South_Asia	-	-
+country	India	South_Asia	-	-
+country	Bangladesh	South_Asia	-	-
+country	Sri Lanka	South_Asia	-	-
+country	Nepal	South_Asia	-	-
+
+# -- Anchors, to orient the regional PCA ------------------------------------
+# Deliberately few: a regional panel loaded with distant populations squashes
+# the variation you actually want to look at.
+group	French	Europe	-	-
+group	Sardinian	Europe	-	-
+group	Italian_North	Europe	-	-
+group	Greek	Europe	-	-
+group	Russian	Europe	-	-
+group	Finnish	Europe	-	-
+group	Han	East_Asia	-	-
+group	Japanese	East_Asia	-	-
+group	Yoruba	Africa	-	-
+group	Mbuti	Africa	-	-
+group	Somali	Africa	-	-
+group	Papuan	Oceania	-	-
+group	Karitiana	Americas	-	-

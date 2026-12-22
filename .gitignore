@@ -43,3 +43,19 @@ work/
 
 # Secrets
 .env
+
+# Pipeline outputs (derived from personal genomes): never commit
+results/
+
+# Downloaded reference panels (large; re-downloadable)
+reference/
+
+# Synthetic test data is the one exception to the VCF rule above
+!tests/data/
+!tests/data/*.vcf.gz
+
+# R packages installed locally for step 8 (qpAdm)
+.rlib/
+
+# Finished reports contain personal results: never commit
+reports/
