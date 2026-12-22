@@ -1117,6 +1117,23 @@ the nearest-population ranking stays reliable.
   *Nature* 513:409-413 (2014); Broushaki F, et al. *Science* 353:499-503 (2016);
   López S, et al. *American Journal of Human Genetics* 101:353-368 (2017);
   Mallick S, et al. (SGDP) *Nature* 538:201-206 (2016).
+- Genetic map (steps 10, 11): the PLINK-format GRCh38 map distributed with
+  Beagle, at `bochet.gcc.biostat.washington.edu/beagle/genetic_maps/`. Per its
+  own README it was made by Xiaowen Tian (University of Washington) by lifting
+  Adam Auton's GRCh37 map to GRCh38 with the UCSC liftover tool, then dropping
+  SNPs whose order was inconsistent between builds. There is no accompanying
+  paper; cite the resource and its README.
+- Archaic genomes (step 9): Prüfer K, et al. The complete genome sequence of a
+  Neanderthal from the Altai Mountains. *Nature* 505:43-49 (2014),
+  doi:10.1038/nature12886. Prüfer K, et al. A high-coverage Neandertal genome
+  from Vindija Cave in Croatia. *Science* 358:655-658 (2017). Mafessoni F, et al.
+  A high-coverage Neandertal genome from Chagyrskaya Cave. *PNAS*
+  117:15132-15136 (2020), doi:10.1073/pnas.2004944117. The first draft, and the
+  f4-ratio approach to Neanderthal ancestry: Green RE, et al. A draft sequence
+  of the Neandertal genome. *Science* 328:710-722 (2010).
+- Maps and relief (step 12, report): Natural Earth, public domain
+  (`naturalearthdata.com`). NOAA ETOPO1 ice-surface relief,
+  doi:10.7289/V5C8276M, via the NOAA ERDDAP `etopo180` dataset.
 
 **Methods**
 - PCA practice (LD pruning, long-range LD removal, projection bias): Privé F,
@@ -1136,10 +1153,48 @@ the nearest-population ranking stays reliable.
 - Describing results: National Academies of Sciences, Engineering, and
   Medicine. *Using Population Descriptors in Genetics and Genomics Research*
   (2023).
+- Local ancestry (step 11): Maples BK, Gravel S, Kenny EE, Bustamante CD.
+  RFMix: a discriminative modeling approach for rapid and robust local-ancestry
+  inference. *American Journal of Human Genetics* 93:278-288 (2013),
+  doi:10.1016/j.ajhg.2013.06.020.
+- Phasing (step 10): Hofmeister RJ, Ribeiro DM, Rubinacci S, Delaneau O.
+  Accurate rare variant phasing of whole-genome and whole-exome sequencing data
+  in the UK Biobank. *Nature Genetics* 55:1243-1249 (2023),
+  doi:10.1038/s41588-023-01415-w.
+- f-statistics, and the f4 ratio used for Neanderthal ancestry (step 9):
+  Patterson N, Moorjani P, Loh PR, et al. Ancient admixture in human
+  history. *Genetics* 192:1065-1093 (2012), doi:10.1534/genetics.112.145037.
+- qpAdm (step 8): Harney É, Patterson N, Reich D, Wakeley J. Assessing the
+  performance of qpAdm: a statistical tool for studying population admixture.
+  *Genetics* 217:iyaa045 (2021), doi:10.1093/genetics/iyaa045. The steppe model
+  the West Asian and European source sets are built around: Haak W, et al.
+  Massive migration from the steppe was a source for Indo-European languages in
+  Europe. *Nature* 522:207-211 (2015), doi:10.1038/nature14317.
+- ADMIXTOOLS 2, which steps 8 and 9 run: Maier R, Flegontov P, Flegontova O,
+  Işıldak U, Changmai P, Reich D. On the limits of fitting complex models of
+  population history to f-statistics. *eLife* 12:e85492 (2023),
+  doi:10.7554/eLife.85492. Worth reading before trusting any single model: it
+  is the paper arguing that many admixture graphs fit equally well.
 - Tools: Danecek P, et al. Twelve years of SAMtools and BCFtools.
   *GigaScience* 10:giab008 (2021); Chang CC, et al. Second-generation PLINK.
   *GigaScience* 4:7 (2015); Genovese G, et al. BCFtools/liftover.
   *Bioinformatics* 40:btae038 (2024).
+
+**What to cite, by step**
+
+If you publish anything based on this, cite the data and the tools, not this
+repository — it is only the wiring between other people's work.
+
+| Step | Cite |
+|---|---|
+| 2, 3, 7 | Koenig 2024; Byrska-Bishop 2022; Bergström 2020; 1000 Genomes 2015; plink2 (Chang 2015) |
+| 4, 5 | AADR (Mallick 2024) with its version and DOI, plus the per-population source studies named in the `.anno` file |
+| 8 | AADR as above; qpAdm (Harney 2021); ADMIXTOOLS 2 (Maier 2023); Patterson 2012 for the f-statistics |
+| 9 | Patterson 2012 (f4 ratio); the archaic genomes you used (Prüfer 2014, Prüfer 2017, Mafessoni 2020); Green 2010 |
+| 10 | SHAPEIT5 (Hofmeister 2023); the Beagle GRCh38 map and its README |
+| 11 | RFMix (Maples 2013); the same genetic map |
+| 12, report | Natural Earth; NOAA ETOPO1 (doi:10.7289/V5C8276M) |
+| any step | bcftools (Danecek 2021); plink2 (Chang 2015); BCFtools/liftover (Genovese 2024) where a GRCh37 input was lifted |
 
 ## Repository layout
 
