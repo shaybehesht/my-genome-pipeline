@@ -414,11 +414,10 @@ def build(results, places_path, world_path, home, out_path, sample=""):
   <b>{esc(model['model'])}</b>, p&nbsp;=&nbsp;{p:.3f}. Line thickness is that
   source's weight.</p>
   <p class="lead"><b>The heads point both ways on purpose.</b> qpAdm fixes how
-  much ancestry you share with each source. It never tests who moved. The
-  Iranian plateau was a source for its neighbours as much as a destination —
-  Zagros farming ancestry spread outward into South Asia and the Caucasus — so
-  a single arrowhead pointing at the home region would assert a direction the model
-  cannot see. Read each line as a shared-ancestry link, not a route.</p>
+  much ancestry you share with each source. It never tests who moved. Anywhere
+  people have lived for long has been a source as much as a destination, so a
+  single arrowhead pointing at {esc(home['name'])} would assert a direction the
+  model cannot see. Read each line as a shared-ancestry link, not a route.</p>
   {anc_svg}
   <p class="note">{esc(srcs)}. Weights carry wide error bars — see step 8 for
   each one. The East Asian line is dashed because its source is a stand-in:
