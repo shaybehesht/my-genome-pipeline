@@ -16,7 +16,7 @@
   <rect width="1240" height="800" fill="#0B101D"/>
 
   <text x="40" y="50" font-family="Georgia,serif" font-size="27" fill="#F6F5FC">The twelve steps</text>
-  <text x="40" y="78" font-family="ui-monospace,Menlo,monospace" font-size="13.5" fill="#A6B1C8">one VCF in &#183; one HTML report out &#183; steps marked optional can be skipped</text>
+  <text x="40" y="78" font-family="ui-monospace,Menlo,monospace" font-size="13.5" fill="#A6B1C8">one VCF in &#183; one HTML report out &#183; the plain command runs the teal and lavender lanes, plus step 9</text>
 
   <!-- input and step 1 -->
   <rect x="40" y="116" width="178" height="58" rx="10" fill="#131B2B" stroke="#39435A"/>
@@ -34,7 +34,7 @@
   <path d="M218 229 L242 229 L242 544 L262 544" stroke="#DF9B69" stroke-width="2" fill="none" marker-end="url(#aA)"/>
 
   <!-- ============================= GLOBAL lane ============================= -->
-  <text x="268" y="112" font-family="ui-monospace,Menlo,monospace" font-size="12.5" fill="#64DFCC" letter-spacing="1.6">GLOBAL ANCESTRY &#8212; HGDP + 1000 GENOMES (gnomAD)</text>
+  <text x="268" y="112" font-family="ui-monospace,Menlo,monospace" font-size="12.5" fill="#64DFCC" letter-spacing="1.6">GLOBAL ANCESTRY &#8212; HGDP + 1000 GENOMES (default profile)</text>
   <g>
     <rect x="268" y="130" width="170" height="60" rx="10" fill="#131B2B" stroke="#64DFCC" stroke-opacity=".5"/>
     <text x="284" y="156" font-family="Georgia,serif" font-size="15" fill="#F6F5FC">2 &#183; panel</text>
@@ -53,7 +53,7 @@
   </g>
 
   <!-- ============================= LOCAL lane ============================== -->
-  <text x="268" y="304" font-family="ui-monospace,Menlo,monospace" font-size="12.5" fill="#BDA0FF" letter-spacing="1.6">LOCAL ANCESTRY &#8212; SAME PANEL, PHASED</text>
+  <text x="268" y="304" font-family="ui-monospace,Menlo,monospace" font-size="12.5" fill="#BDA0FF" letter-spacing="1.6">LOCAL ANCESTRY &#8212; SAME PANEL, PHASED (default profile)</text>
   <g>
     <rect x="268" y="322" width="170" height="60" rx="10" fill="#131B2B" stroke="#BDA0FF" stroke-opacity=".5"/>
     <text x="284" y="348" font-family="Georgia,serif" font-size="15" fill="#F6F5FC">10 &#183; phase</text>
@@ -68,7 +68,7 @@
   <text x="268" y="408" font-family="ui-monospace,Menlo,monospace" font-size="11.5" fill="#6C7A96">optional &#183; about an hour for all 22 chromosomes</text>
 
   <!-- ============================ ANCIENT lane ============================= -->
-  <text x="268" y="496" font-family="ui-monospace,Menlo,monospace" font-size="12.5" fill="#DF9B69" letter-spacing="1.6">ANCIENT ANCESTRY &#8212; AADR v66 HUMAN ORIGINS (built locally)</text>
+  <text x="268" y="496" font-family="ui-monospace,Menlo,monospace" font-size="12.5" fill="#DF9B69" letter-spacing="1.6">ANCIENT ANCESTRY &#8212; AADR v66 &#183; STEPS 4, 5, 8 NEED -p iran OR -p europe</text>
   <g>
     <rect x="268" y="514" width="170" height="60" rx="10" fill="#131B2B" stroke="#DF9B69" stroke-opacity=".5"/>
     <text x="284" y="540" font-family="Georgia,serif" font-size="15" fill="#F6F5FC">4 &#183; regional</text>
@@ -84,7 +84,7 @@
 
     <rect x="850" y="514" width="170" height="60" rx="10" fill="#131B2B" stroke="#DF9B69" stroke-opacity=".5"/>
     <text x="866" y="540" font-family="Georgia,serif" font-size="15" fill="#F6F5FC">9 &#183; archaic</text>
-    <text x="866" y="559" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#A6B1C8">Neanderthal share</text>
+    <text x="866" y="559" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#64DFCC">in the default run</text>
 
     <path d="M438 544 L458 544" stroke="#DF9B69" stroke-width="2" fill="none" marker-end="url(#aA)"/>
     <path d="M632 544 L652 544" stroke="#DF9B69" stroke-width="2" fill="none" marker-end="url(#aA)"/>

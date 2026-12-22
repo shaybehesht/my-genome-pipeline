@@ -32,10 +32,21 @@ Install first ([below](#install)), then this is the whole thing:
 bash scripts/run_all.sh -i YOUR.vcf.gz -o "Your Name"
 ```
 
-That runs everything that applies to you and writes one standalone HTML file:
-global ancestry with PCA and a world map, local ancestry painted along all 22
-chromosomes, ancient ancestry, Neanderthal, country fits and maps. Open the
-file in any browser; it needs no server and makes no network requests.
+That writes one standalone HTML file. Open it in any browser; it needs no
+server and makes no network requests.
+
+On its own it runs the **global** profile, which gives you global ancestry
+with PCA and a world map, country and population fits, local ancestry painted
+along all 22 chromosomes, your Neanderthal share, and the maps — steps 1, 2,
+3, 7, 9, 10, 11 and 12.
+
+It does **not** give you the regional zoom, the ancient source populations or
+qpAdm. Those are steps 4, 5 and 8, and they need a profile, because which
+ancient populations are worth fitting depends on where you are from:
+
+```bash
+bash scripts/run_all.sh -i YOUR.vcf.gz -o "Your Name" -p iran
+```
 
 It picks up where it left off, so you can stop it and run it again. The first
 run is long — see [How long it takes](#how-long-it-takes).
