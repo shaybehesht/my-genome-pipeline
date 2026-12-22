@@ -59,3 +59,6 @@ reference/
 
 # Finished reports contain personal results: never commit
 reports/
+
+# Packaged panels for hosting (large; regenerate with scripts/package_panels.sh)
+dist/
