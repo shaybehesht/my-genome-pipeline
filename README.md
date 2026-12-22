@@ -44,6 +44,22 @@ Add `-d` to see the plan without running anything. `docs/DATASETS.md` lists
 every database used and exactly how its populations are grouped — worth reading
 before you trust a percentage.
 
+### Skipping the slow part
+
+Steps 2 and 10 build reference panels that are **identical for every user** —
+a 29 GB download and about ten hours of phasing, for 1.2 GB of output. If
+someone has published prebuilt ones:
+
+```bash
+bash scripts/fetch_prebuilt.sh -u <URL>
+```
+
+That is ~1.2 GB instead of 29 GB and minutes instead of thirteen hours. Every
+archive is checksum-verified before use. To publish your own, see
+[docs/HOSTING.md](docs/HOSTING.md) — redistribution is allowed, because gnomAD
+releases the genotypes under CC0, with the condition that users do not attempt
+to reidentify participants.
+
 ### How long it takes
 
 | | First run | Later runs |
@@ -75,6 +91,8 @@ caffeinate -s nohup bash scripts/run_all.sh -i YOUR.vcf.gz -o "Your Name" &
 | 9 | `scripts/09_archaic.sh` | Optional: Neanderthal ancestry by f4 ratio, next to published anchors | 10–20 min |
 | 10 | `scripts/10_prepare_local_ref.sh` | Optional: builds and phases the reference local ancestry needs. Touches none of your data | 10–15 min per chromosome |
 | 11 | `scripts/11_local_ancestry.sh` | Optional: RFMix — which ancestry each stretch of each chromosome came from, and how long the blocks are | 5–10 min per chromosome |
+| — | `scripts/fetch_prebuilt.sh` | Downloads prebuilt panels instead of building them: ~1.2 GB in place of steps 2 and 10 | minutes |
+| — | `scripts/package_panels.sh` | Packages your built panels for hosting, with checksums and provenance | ~10 min |
 | 12 | `scripts/12_maps.sh` | Draws the three layers on maps: ancient ancestry as shared-ancestry links, global and local as positions | seconds |
 | — | `scripts/build_ancestry_report.py` | Reads whatever steps 1–11 wrote and builds the single standalone HTML report. An analysis that was not run says "Analysis pending"; nothing is ever filled in | seconds |
 

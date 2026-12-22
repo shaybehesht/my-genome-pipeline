@@ -201,6 +201,25 @@ done
 printf '  [run ] report  build the single HTML page\n' >&2
 rule
 
+# The two expensive steps are identical for everybody, so say so before the
+# user spends a night on them.
+SLOW=""
+for s in "${PLANNED[@]:-}"; do
+  case "$s" in 2) SLOW="$SLOW 2" ;; 10) SLOW="$SLOW 10" ;; esac
+done
+if [[ -n ${SLOW// /} && $DRYRUN -eq 0 ]]; then
+  echo >&2
+  echo "  Steps$SLOW build reference panels. They are the same for everyone and" >&2
+  echo "  cost a 29 GB download and about ten hours of phasing. If someone has" >&2
+  echo "  published prebuilt ones, roughly 1.2 GB gets you the same thing:" >&2
+  echo >&2
+  echo "    bash scripts/fetch_prebuilt.sh -u <URL>" >&2
+  echo >&2
+  echo "  See docs/HOSTING.md. Carrying on with the build in 10 seconds;" >&2
+  echo "  press Ctrl-C to stop." >&2
+  sleep 10
+fi
+
 # ------------------------------------------------- does the machine have it?
 # Checked here, before anything runs, because the alternative is finding out
 # ten hours in that the one tool step 11 needs was never installed. Each step
