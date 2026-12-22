@@ -57,10 +57,27 @@ bash scripts/fetch_prebuilt.sh -u https://github.com/shaybehesht/my-genome-pipel
 ```
 
 That is ~1.2 GB instead of 29 GB and minutes instead of thirteen hours. Every
-archive is checksum-verified before use. To publish your own, see
-[docs/HOSTING.md](docs/HOSTING.md) — redistribution is allowed, because gnomAD
-releases the genotypes under CC0, with the condition that users do not attempt
-to reidentify participants.
+archive is checksum-verified before use.
+
+**Exactly two panels are prebuilt:**
+
+| Archive | Size | Replaces | Used by |
+|---|---|---|---|
+| `hgdp1kgp_prepared` | 52 MB | step 2's 29 GB download | steps 3, 7 |
+| `local_ancestry_chr1-22` + `common` | 1.07 GB | step 10's ~10 h phasing | step 11 |
+
+Take one or the other with `-w global` or `-w local`; the default is both.
+
+**Everything AADR-derived is still built locally**, because which populations
+you need depends on your profile: the regional panel (step 4), the ancient
+source panels (step 5), the qpAdm panel (step 8) and the archaic panel
+(step 9). Each fetches its own AADR data — around 50 MB of shared metadata
+plus its own extract, so even `-p global` downloads roughly 130 MB for the
+Neanderthal step. That is included in the timings above.
+
+To publish your own panels, see [docs/HOSTING.md](docs/HOSTING.md) —
+redistribution is allowed, because gnomAD releases the genotypes under CC0,
+with the condition that users do not attempt to reidentify participants.
 
 ### How long it takes
 
