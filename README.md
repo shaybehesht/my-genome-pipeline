@@ -53,21 +53,87 @@ run is long — see [How long it takes](#how-long-it-takes).
 
 ### Choose a profile
 
-Everyone gets global, local and ancient ancestry. The profile only changes
-which regional panel is zoomed into and which ancient sources qpAdm is given,
-because those are the two places where the wrong region is worse than none.
+Everyone gets global and local ancestry, plus Neanderthal. A profile adds the
+regional zoom (step 4), the ancient source populations (step 5) and qpAdm
+(step 8) — the three places where the wrong region is worse than none, which
+is why there is no default for them.
 
 ```bash
-bash scripts/run_all.sh -i YOUR.vcf.gz -o "Your Name" -p global   # default
-bash scripts/run_all.sh -i YOUR.vcf.gz -o "Your Name" -p iran
-bash scripts/run_all.sh -i YOUR.vcf.gz -o "Your Name" -p europe
+bash scripts/run_all.sh -i YOUR.vcf.gz -o "Your Name"             # global, the default
+bash scripts/run_all.sh -i YOUR.vcf.gz -o "Your Name" -p iran     # all 12 steps
+bash scripts/run_all.sh -i YOUR.vcf.gz -o "Your Name" -p europe   # all 12 steps
 ```
 
-| Profile | For | Adds |
+| Profile | Steps it runs | Adds |
 |---|---|---|
-| `global` | anyone, anywhere — the safe default | nothing region-specific |
-| `iran` | Iran, the Caucasus, Anatolia, Mesopotamia, the Levant, Arabia, Central Asia | West Asian regional panel, West Asian ancient models |
-| `europe` | anywhere in Europe | European regional panel, European ancient models |
+| `global` | 1, 2, 3, 7, 9, 10, 11, 12 | nothing region-specific |
+| `iran` | **all twelve** | West Asian regional panel + West Asian ancient models |
+| `europe` | **all twelve** | European regional panel + European ancient models |
+
+#### What each profile can compare you against
+
+These are the groups your genome is fitted to in step 4, and the labels your
+regional percentages come back with. Both panels keep a thin global layer so
+ancestry from outside the region still shows up rather than being forced into
+the nearest local group.
+
+**`-p iran`** — 78 populations in 15 regions:
+
+| Region | n | For example |
+|---|---|---|
+| Iran | 8 | Iranian_Mazandaran, Iranian_Lorestan, Iranian_Fars |
+| Caucasus | 21 | Armenia, Georgia, Azerbaijan |
+| Arabia | 8 | Saudi Arabia, Yemen, United Arab Emirates |
+| Central_Asia | 6 | Turkmenistan, Uzbekistan, Tajikistan |
+| North_Africa | 6 | Egypt, Morocco, Tunisia |
+| Levant | 5 | Lebanon, Syria, Jordan |
+| South_Asia | 5 | Pakistan, India, Bangladesh |
+| Anatolia, Mesopotamia, Kurdish_Yazidi | 2 each | Turkey, Cyprus; Assyrian, Jew_Iraqi; Kurd, Ezid |
+| Europe, Africa, East_Asia, Americas, Oceania | 13 total | the global context layer |
+
+**`-p europe`** — 66 populations in 14 regions:
+
+| Region | n | For example |
+|---|---|---|
+| Balkans | 9 | Croatian, Serbian, Croatian_Serb |
+| Eastern_Europe | 9 | Russian, Russian_Archangelsk_Krasnoborsky |
+| Italy | 7 | Sardinian, Italian_North, Italian_Central |
+| Western_Europe | 6 | French, Belgian, Dutch |
+| Scandinavia | 5 | Icelandic, Norwegian, Swedish |
+| North_Africa | 5 | Moroccan, Mozabite, Egyptian |
+| British_Isles | 4 | Orcadian, English, Scottish |
+| Baltic_Finnic | 4 | Lithuanian, Latvian, Estonian |
+| Iberia | 4 | Basque, Spanish_North, Spanish |
+| Central_Europe | 4 | Czech, Polish, Hungarian |
+| Caucasus, Levant | 3 each | Armenian, Georgian, Adygei; Druze, Palestinian, Lebanese |
+| Anatolia, Arabia | 3 total | Turkish; BedouinA, BedouinB |
+
+There is **no Irish group in the AADR**. The closest are Orcadian (30
+individuals), English (22), Scottish (7) and Icelandic (14), so Irish ancestry
+lands in British_Isles under one of those labels.
+
+#### The ancient sources qpAdm tests (step 8)
+
+| Profile | Sources it can mix | Outgroups |
+|---|---|---|
+| `iran` | Iran_N, Anatolia_N, Steppe, Levant_N, CHG, EHG, East_Asian | Mbuti, Papuan, Han, Atayal, Karitiana, Chukchi, Kostenki_UP, Loschbour |
+| `europe` | WHG, Anatolia_N, Steppe, EHG, CHG, Levant_N | Mbuti, Papuan, Han, Atayal, Karitiana, Chukchi, Kostenki_UP, Iran_N |
+
+qpAdm is the one step that can say *no*: a model with p < 0.05 is rejected
+rather than reported as your ancestry.
+
+#### If neither profile fits you
+
+There are only these two, so someone from East Asia, sub-Saharan Africa, South
+Asia or the Americas gets the global profile and no regional zoom. The global
+layer still covers you — the panel has 74 populations worldwide — but there is
+no fine-grained local set.
+
+Writing one is a tab-separated file and a three-line config; copy
+`resources/regions/iran_focus.tsv` and `resources/profiles/iran.conf` and
+change the population lists. The format is documented under
+[Region files](#region-files), and `docs/DATASETS.md` lists every AADR
+population you can draw on. Pull requests adding a region are welcome.
 
 Two people from different parts of the world can share one checkout: the heavy
 reference panels are built once and reused, so the second person finishes in
