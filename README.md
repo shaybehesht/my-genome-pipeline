@@ -26,6 +26,8 @@ it in order — most people need only the first two rows.
 
 ## One command
 
+Install first ([below](#install)), then this is the whole thing:
+
 ```bash
 bash scripts/run_all.sh -i YOUR.vcf.gz -o "Your Name"
 ```
@@ -179,6 +181,24 @@ Contents: [Input](#what-input-it-accepts) · [Install](#install) ·
 
 ## Install
 
+**The order is: install the tools, fetch the panels, then run.** The panels
+step is optional but saves about twelve hours; `run_all.sh` checks every tool
+it will need before it starts, so a missing one fails in seconds rather than
+hours in.
+
+```bash
+git clone https://github.com/shaybehesht/my-genome-pipeline.git
+cd my-genome-pipeline
+conda env create -f environment.yml          # 1. tools
+conda activate genome-pipeline
+bash scripts/fetch_prebuilt.sh -u https://github.com/shaybehesht/my-genome-pipeline/releases/download/panels-v1
+                                             # 2. panels (1.2 GB)
+bash scripts/run_all.sh -i YOUR.vcf.gz -o "Your Name"   # 3. run
+```
+
+The rest of this section is what those commands install, and what to add for
+the optional steps.
+
 A terminal (macOS or Linux; on Windows use WSL) and
 [conda](https://conda-forge.org/download/) (Miniforge recommended).
 
@@ -189,8 +209,8 @@ conda env create -f environment.yml
 conda activate genome-pipeline
 ```
 
-That covers steps 1-7 and 12: bcftools, htslib, plink2, zstd, Python, numpy,
-pandas, scikit-learn and matplotlib.
+That covers steps 1-7 and 12: bcftools, htslib, plink2, zstd, curl, Python,
+numpy, pandas, matplotlib, scipy, pillow, and `liftover` from pip.
 
 **Two analyses need more than that**, and `run_all.sh` checks for all of it
 before starting rather than failing hours in:

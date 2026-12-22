@@ -1,15 +1,33 @@
+# Environment for steps 1-7 and 12 -- everything except local ancestry
+# (steps 10, 11) and the ancient-DNA statistics (steps 8, 9), which need
+# tools that conflict with these and are installed separately. See the
+# Install section of README.md.
+#
+#   conda env create -f environment.yml
+#   conda activate genome-pipeline
 name: genome-pipeline
 channels:
   - conda-forge
   - bioconda
 dependencies:
-  - bcftools>=1.20
-  - htslib>=1.20
-  - plink2
-  - zstd
-  - curl
-  - python>=3.10
-  - numpy
-  - pandas
-  - scikit-learn
-  - matplotlib
+  - python=3.11
+
+  # Reading and subsetting the VCF, and the reference panels.
+  - bcftools>=1.18        # every step that touches genotypes
+  - htslib>=1.18          # htsfile, bgzip, tabix
+  - plink2                # PCA, LD pruning, panel preparation
+  - zstd                  # the panels are .tar.zst
+  - curl                  # downloads in steps 2, 4, 5, 8, 9
+
+  # The analysis and the report.
+  - numpy                 # aadr_build, ancestry_report, country_ancestry
+  - pandas                # ancestry, combined_report, ancestry_report
+  - matplotlib-base       # every plot in the report
+  - scipy                 # build_terrain_assets
+  - pillow                # build_terrain_assets
+
+  - pip
+  - pip:
+      # hg19 -> GRCh38 coordinate conversion for the AADR panels
+      # (steps 4, 5, 8, 9). Not packaged on conda-forge.
+      - liftover
