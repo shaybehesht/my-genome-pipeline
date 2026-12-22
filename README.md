@@ -83,7 +83,7 @@ Contents: [Input](#what-input-it-accepts) · [Install](#install) ·
 [Step 2](#step-2-prepare-the-reference-panel-once) ·
 [Step 3](#step-3-ancestry) · [Testing](#testing) ·
 [Troubleshooting](#troubleshooting) · [Methods and references](#methods-and-references) ·
-[Privacy](#privacy)
+[Privacy](#privacy) · [License](#license)
 
 ## What input it accepts
 
@@ -1191,3 +1191,27 @@ reference/                   downloaded panels (git-ignored)
   part of your genome leaves the machine at any step.
 - Results such as `summary.txt` are derived from your genome: share them only
   if you mean to.
+
+## License
+
+The code in this repository is MIT licensed — see [LICENSE](LICENSE). Use it,
+change it, redistribute it, build something commercial on it; just keep the
+copyright notice.
+
+**The licence covers the code, not the data it downloads.** The reference
+panels have their own terms, and they are not all the same:
+
+| Data | Terms |
+|---|---|
+| AADR (steps 4, 5, 8, 9) | CC0, but cite the version and the original study behind each population — the `.anno` file names them |
+| HGDP + 1000 Genomes (steps 2, 3, 7, 10, 11) | open access; cite Koenig et al. and the original HGDP and 1000 Genomes papers |
+| Beagle genetic maps (steps 10, 11) | see the Beagle distribution |
+
+[Methods and references](#methods-and-references) lists what to cite for each
+step. If you publish anything based on this, cite the underlying data and
+methods papers — rfmix, ADMIXTOOLS2, plink2, SHAPEIT5 and bcftools are other
+people's work, and this repository is only the wiring between them.
+
+Nothing here is a medical or clinical tool. It estimates ancestry, which is a
+statistical statement about reference populations, not a fact about you or your
+family.
