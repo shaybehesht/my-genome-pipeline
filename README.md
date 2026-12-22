@@ -104,7 +104,7 @@ Contents: [Input](#what-input-it-accepts) · [Install](#install) ·
 
 ## Install
 
-You need a terminal (macOS or Linux; on Windows use WSL) and
+A terminal (macOS or Linux; on Windows use WSL) and
 [conda](https://conda-forge.org/download/) (Miniforge recommended).
 
 ```bash
@@ -114,48 +114,49 @@ conda env create -f environment.yml
 conda activate genome-pipeline
 ```
 
-The environment provides bcftools, htslib, plink2, zstd, Python, numpy,
-pandas, scikit-learn and matplotlib, on macOS (Intel or Apple Silicon) and
-Linux. Run `conda activate genome-pipeline` in every new terminal before
-using the scripts.
+That covers steps 1-7 and 12: bcftools, htslib, plink2, zstd, Python, numpy,
+pandas, scikit-learn and matplotlib.
 
-Step 1 alone only needs bcftools, so on a Mac `brew install bcftools` is
-enough to start.
+**Two analyses need more than that**, and `run_all.sh` checks for all of it
+before starting rather than failing hours in:
+
+| Steps | Needs | Install |
+|---|---|---|
+| 8, 9 — qpAdm, Neanderthal | R, then ADMIXTOOLS2 | `conda install -c conda-forge r-base`, then `bash scripts/08_qpadm.sh -I` (once) |
+| 10, 11 — local ancestry | rfmix, SHAPEIT5 | a separate environment, below |
+
+rfmix and SHAPEIT5 conflict with the main environment, so they get their own:
+
+```bash
+conda create -n rfmix -c bioconda -c conda-forge rfmix shapeit5 bcftools plink2
+```
+
+To run everything in one go, put both on PATH:
+
+```bash
+conda activate genome-pipeline
+export PATH="$(conda info --base)/envs/rfmix/bin:$PATH"
+```
+
+Skipping either is fine — the other analyses still run, and the report says
+which ones are missing rather than guessing at them.
+
+Run `conda activate genome-pipeline` in every new terminal. Step 1 alone only
+needs bcftools, so on a Mac `brew install bcftools` is enough to start.
 
 ## Quick start
 
 ```bash
-conda activate genome-pipeline
-bash tests/run_tests.sh                                   # check the setup with made-up data
-bash scripts/01_explore_vcf.sh -i /path/to/my_genome.vcf.gz
-bash scripts/02_prepare_reference.sh                      # once: ~15 GB download
-bash scripts/03_ancestry.sh -i /path/to/my_genome.vcf.gz
-open results/my_genome/03_ancestry/report.html            # macOS; xdg-open on Linux
+bash tests/run_tests.sh                                  # check the setup on made-up data
+bash scripts/run_all.sh -i /path/to/my_genome.vcf.gz -o "Your Name" -d   # see the plan
+bash scripts/run_all.sh -i /path/to/my_genome.vcf.gz -o "Your Name"      # run it
 ```
 
-For a finer, regional view on top of the global one:
-
-```bash
-bash scripts/04_prepare_regional.sh -r iran_focus          # once: ~400 MB download
-bash scripts/03_ancestry.sh -i /path/to/my_genome.vcf.gz \
-  -r reference/aadr_iran_focus/prepared -o results/my_genome/04_regional
-```
-
-For ancient ancestry, and then one page with everything on it:
-
-```bash
-bash scripts/05_deep_ancestry.sh -i /path/to/my_genome.vcf.gz \
-  -r reference/aadr_iran_focus/prepared -o results/my_genome/05_deep_ancestry
-bash scripts/06_report.sh -n my_genome
-open results/my_genome/ancestry_report.html
-```
-
-Put quotes around any path that contains spaces:
-`-i "/path/with spaces/my_genome.vcf.gz"`.
-
-Outputs go to `results/NAME/` inside the repo, where `NAME` is the file name
-without `.vcf.gz` (change it with `-n`). The `results/` folder is never
-committed to git.
+The last command does everything and writes `reports/Yours_Genome.html`. Add
+`-p iran` or `-p europe` for a regional panel and region-appropriate ancient
+models. That is the whole pipeline; the sections below cover running any step
+by itself, which is useful for re-running one analysis or changing its
+settings.
 
 ## Step 1: explore your VCF
 
@@ -332,9 +333,9 @@ step 2's panel for the global one. They answer different questions and neither
 replaces the other.
 
 ```bash
-bash scripts/04_prepare_regional.sh -r iran_focus
+bash scripts/04_prepare_regional.sh -r iran_focus -d reference/aadr_iran
 bash scripts/03_ancestry.sh -i /path/to/my_genome.vcf.gz \
-  -r reference/aadr_iran_focus/prepared -o results/my_genome/04_regional
+  -r reference/aadr_iran/prepared -o results/my_genome/04_regional
 ```
 
 | Option | Meaning | Default |
@@ -440,7 +441,7 @@ because it reuses that panel's variants and PCA.
 
 ```bash
 bash scripts/05_deep_ancestry.sh -i /path/to/my_genome.vcf.gz \
-  -r reference/aadr_iran_focus/prepared
+  -r reference/aadr_iran/prepared
 ```
 
 | Option | Meaning | Default |
@@ -497,7 +498,7 @@ of its sources:
 
 ```bash
 python3 scripts/lib/deep_ancestry.py \
-  --ref reference/aadr_iran_focus/prepared \
+  --ref reference/aadr_iran/prepared \
   --sources reference/aadr_sources_west_eurasia_full/prepared \
   --calls results/my_genome/05_deep_ancestry/work/calls.tsv \
   --out /tmp/try_another_model \
@@ -582,7 +583,7 @@ Run it against the regional panel too, where the countries are the ones that
 matter for a West Asian genome:
 
 ```bash
-bash scripts/07_countries.sh -n my_genome -r reference/aadr_iran_focus/prepared \
+bash scripts/07_countries.sh -n my_genome -r reference/aadr_iran/prepared \
   -c results/my_genome/04_regional/work/calls_at_reference_sites.tsv \
   -o results/my_genome/07_countries_regional
 ```
@@ -1055,10 +1056,10 @@ ancestry is known, because you made it up:
 
 ```bash
 python3 tests/simulate_genome_from_panel.py \
-  --panel reference/aadr_iran_focus/prepared \
+  --panel reference/aadr_iran/prepared \
   --mix Iranian_Fars:0.7,Georgian:0.3 --out /tmp/sim.vcf.gz
 bash scripts/03_ancestry.sh -i /tmp/sim.vcf.gz \
-  -r reference/aadr_iran_focus/prepared -o /tmp/anc
+  -r reference/aadr_iran/prepared -o /tmp/anc
 ```
 
 It draws a genome from the panel's own allele frequencies, so no real person's
