@@ -9,7 +9,7 @@
 <style>
 :root{--bg:#0B101D;--card:#131B2B;--card2:#1C1C36;--ink:#F6F5FC;--mut:#A6B1C8;--lil:#C5AFFF;--line:rgba(200,212,245,.12);--line2:rgba(200,212,245,.24);
 --none:#39435A;--warn:#F6D670;--gold:#F6D670;--bronze:#B98A4E;--terra:#DF9B69;
---sans:"Avenir Next",Avenir,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;--t:240ms cubic-bezier(.3,.1,.2,1)}
+--serif:Georgia,"Iowan Old Style","Times New Roman",serif;--sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--t:240ms cubic-bezier(.3,.1,.2,1)}
 *{box-sizing:border-box}
 html{color-scheme:dark;-webkit-text-size-adjust:100%}
 body{margin:0;color:var(--ink);font:15px/1.55 var(--sans);background:radial-gradient(1100px 620px at 82% -120px,#1C1C36 0,transparent 70%),radial-gradient(900px 700px at -8% 38%,rgba(28,28,54,.55) 0,transparent 70%),var(--bg);min-height:100vh}
@@ -18,26 +18,27 @@ button,input,select{font:inherit;color:inherit}
 button{background:none;border:0;padding:0;cursor:pointer;text-align:left}
 :focus-visible{outline:2px solid var(--lil);outline-offset:3px;border-radius:6px}
 [hidden]{display:none!important}
-h1,h2,h3{font-family:var(--sans);font-weight:600;margin:0;text-wrap:balance}
-h1{font-size:clamp(40px,5.4vw,68px);line-height:1.08;letter-spacing:-.02em}
-h2{font-size:24px;line-height:1.25;letter-spacing:-.005em}
-h3{font-size:18px;line-height:1.35}
+h1,h2,h3{font-family:var(--serif);font-weight:400;margin:0;text-wrap:balance}
+h1{font-size:clamp(46px,7.2vw,92px);line-height:1.02;letter-spacing:-.035em}
+h2{font-size:29px;line-height:1.2;letter-spacing:-.018em}
+h3{font-size:20px;line-height:1.3;letter-spacing:-.01em}
+em{color:var(--lil);font-style:italic}
 p{margin:0;color:var(--mut);max-width:72ch}
 a{color:var(--lil);text-underline-offset:3px}
-.eye,.k{font:13px/1.4 var(--sans);color:var(--mut)}
-.eye{font-size:15px}
-.src{font:12px/1.5 var(--sans);color:#8692AD;margin-top:18px;overflow-wrap:anywhere;max-width:none}
+.eye,.k{font:12px/1.4 var(--mono);color:var(--mut)}
+.eye{letter-spacing:.13em;text-transform:uppercase;color:var(--lil)}
+.src{font:12px/1.5 var(--mono);color:#8692AD;margin-top:18px;overflow-wrap:anywhere;max-width:none}
 .num{font-variant-numeric:tabular-nums}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 /* header */
 header.top{display:flex;align-items:center;gap:14px;height:84px;border-bottom:1px solid var(--line)}
 .logo{width:46px;height:46px;flex:none}
-.brand{font:600 19px var(--sans);margin-right:auto;white-space:nowrap}
+.brand{font:23px var(--serif);letter-spacing:-.02em;margin-right:auto;white-space:nowrap}
 .btn{border:1px solid var(--line2);border-radius:999px;padding:8px 17px;font-size:14px;line-height:1.4;transition:background var(--t),border-color var(--t);white-space:nowrap}
 .btn:hover{background:rgba(197,175,255,.1);border-color:rgba(197,175,255,.5)}
 .btn:disabled{opacity:.45;cursor:default}
 .btn.sm{padding:5px 13px;font-size:13px}
-.ava{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font:600 13px var(--sans);background:var(--card2);border:1px solid rgba(197,175,255,.42);color:var(--lil);flex:none}
+.ava{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font:14px var(--serif);background:var(--card2);border:1px solid rgba(197,175,255,.42);color:var(--lil);flex:none}
 /* hero */
 .hero{padding:62px 0 34px}
 .hero h1{margin:16px 0 18px}
@@ -124,7 +125,7 @@ summary::after{content:"";width:8px;height:8px;border:solid var(--mut);border-wi
 details[open]>summary::after{transform:rotate(225deg)}
 /* chromosomes */
 .chr{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:center;padding:4px 0;transition:opacity var(--t)}
-.chr>button{font:13px var(--sans);color:var(--mut);text-align:right;padding:3px 0}
+.chr>button{font:13px var(--mono);color:var(--mut);text-align:right;padding:3px 0}
 .chr>button:hover,.chr>button[aria-pressed=true]{color:var(--lil)}
 .chr svg{display:block;width:100%;height:21px;overflow:visible}
 .chr.off{opacity:.3}
@@ -138,19 +139,19 @@ details[open]>summary::after{transform:rotate(225deg)}
 .ctl{display:flex;flex-wrap:wrap;gap:18px 34px;align-items:center;margin:22px 0}
 .ctl label{font-size:14px;color:var(--mut)}
 select,.txt{background:#0E1524;border:1px solid var(--line2);border-radius:10px;padding:7px 11px;font-size:14px;color:var(--ink)}
-.txt{font-family:var(--sans);font-size:13px;width:270px;max-width:100%}
+.txt{font-family:var(--mono);font-size:13px;width:270px;max-width:100%}
 input[type=range]{accent-color:var(--lil);width:190px;vertical-align:middle}
 .zoom{touch-action:pan-y;cursor:crosshair;display:block;width:100%}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px 28px;margin:22px 0 6px}
 .stats dt{font-size:13px;color:var(--mut)}
-.stats dd{margin:3px 0 0;font:600 23px/1.25 var(--sans)}
+.stats dd{margin:3px 0 0;font:25px/1.2 var(--serif);letter-spacing:-.01em}
 .stats small{display:block;font:13px/1.45 var(--sans);letter-spacing:0;color:var(--mut);margin-top:4px}
 dl.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 20px;margin:16px 0 0;font-size:14px}
 dl.kv dt{color:var(--mut)}dl.kv dd{margin:0;overflow-wrap:anywhere}
 /* ancient */
 #p-ancient{--lil:#E3C68A}
 #p-ancient .card{background:linear-gradient(180deg,rgba(185,138,78,.055),transparent 200px),var(--card)}
-
+#p-ancient h2 em{color:#F0D48C}
 .abar{display:grid;grid-template-columns:minmax(150px,220px) minmax(0,1fr) 128px;gap:18px;align-items:center;padding:9px 0;width:100%;transition:opacity var(--t)}
 .abar:hover .an{color:#F0D48C}
 .abar .tr{position:relative;height:14px}
@@ -168,17 +169,17 @@ dl.kv dt{color:var(--mut)}dl.kv dd{margin:0;overflow-wrap:anywhere}
 /* overlay */
 #tip{position:fixed;z-index:20;left:0;top:0;pointer-events:none;background:rgba(14,20,35,.97);border:1px solid var(--line2);border-radius:12px;padding:11px 14px;font-size:13px;line-height:1.5;max-width:310px;opacity:0;transition:opacity 200ms;box-shadow:0 12px 34px rgba(0,0,0,.42)}
 #tip.on{opacity:1}
-#tip b{font:600 15px var(--sans);display:block;margin-bottom:2px}
+#tip b{font:16px var(--serif);display:block;margin-bottom:2px}
 #tip span{color:var(--mut)}
 #toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,16px);background:var(--card2);border:1px solid var(--line2);border-radius:14px;padding:12px 20px;opacity:0;transition:var(--t);z-index:30;max-width:min(92vw,560px);pointer-events:none}
 #toast.on{opacity:1;transform:translate(-50%,0)}
-#drop{position:fixed;inset:14px;border:1.5px dashed var(--lil);border-radius:20px;background:rgba(11,16,29,.88);display:grid;place-items:center;font:600 24px var(--sans);z-index:40}
+#drop{position:fixed;inset:14px;border:1.5px dashed var(--lil);border-radius:20px;background:rgba(11,16,29,.88);display:grid;place-items:center;font:28px var(--serif);z-index:40}
 footer{margin:56px 0 0;border-top:1px solid var(--line);padding:34px 0 64px}
 footer details{border-bottom:1px solid var(--line);padding:18px 0}
 footer p{font-size:14px}
 @media(max-width:980px){.g65,.g50{grid-template-columns:minmax(0,1fr)}.map{min-height:430px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.scroll{max-height:none}}
-@media(max-width:620px){.wrap{width:calc(100% - 32px)}header.top{height:70px;gap:10px}.logo{width:38px;height:38px}.brand{font-size:17px}.ava{display:none}.hero{padding:38px 0 22px}.hero p{font-size:16px}
-nav.tabs{gap:26px}nav.tabs button{font-size:14px}nav.tabs .ic{display:none}.card{padding:20px 18px;border-radius:20px}.mapcard{padding:0}.map{min-height:380px}h2{font-size:22px}.chr{grid-template-columns:42px minmax(0,1fr);gap:9px}
+@media(max-width:620px){.wrap{width:calc(100% - 32px)}header.top{height:70px;gap:10px}.logo{width:38px;height:38px}.brand{font-size:19px}.ava{display:none}.hero{padding:38px 0 22px}.hero p{font-size:16px}
+nav.tabs{gap:26px}nav.tabs button{font-size:14px}nav.tabs .ic{display:none}.card{padding:20px 18px;border-radius:20px}.mapcard{padding:0}.map{min-height:380px}h2{font-size:25px}.chr{grid-template-columns:42px minmax(0,1fr);gap:9px}
 .abar{grid-template-columns:minmax(0,1fr) auto;gap:4px 12px}.abar .tr{grid-column:1/-1;grid-row:2}.stats dd{font-size:21px}.txt{width:100%}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -306,7 +307,7 @@ class GeoMap{
   const st=v.s>40?2:v.s>16?5:v.s>6?10:30;g.beginPath();for(let x=-180;x<=180;x+=st){g.moveTo(x,-84*K);g.lineTo(x,60*K)}for(let y=-60;y<=84;y+=st){g.moveTo(-180,-y*K);g.lineTo(180,-y*K)}
   g.lineWidth=.6/v.s;g.strokeStyle="rgba(190,203,240,.10)";g.stroke();
   if(GeoMap.borders){g.lineJoin="round";g.lineWidth=.8/v.s;g.strokeStyle="rgba(197,205,235,.21)";g.stroke(GeoMap.borders);g.lineWidth=.9/v.s;g.strokeStyle="rgba(176,192,238,.5)";g.stroke(GeoMap.coast)}
-  g.setTransform(d,0,0,d,0,0);g.font='11px "Avenir Next",Avenir,"Segoe UI",sans-serif';g.fillStyle="rgba(188,200,228,.62)";
+  g.setTransform(d,0,0,d,0,0);g.font="11px ui-monospace,Menlo,monospace";g.fillStyle="rgba(188,200,228,.62)";
   const deg=(q,p,n)=>Math.abs(q)+"°"+(q>0?p:q<0?n:"");for(let x=-180;x<=180;x+=st){const X=this.px(x,0)[0];if(X>40&&X<w-30)g.fillText(deg(x,"E","W"),X+4,h-9)}for(let y=-60;y<=84;y+=st){const Y=this.px(0,y)[1];if(Y>64&&Y<h-30)g.fillText(deg(y,"N","S"),8,Y-5)}
   this.svg.setAttribute("viewBox",`0 0 ${w} ${h}`);this.svg.innerHTML=this.drawMarks(this)}
 }
@@ -381,7 +382,7 @@ function details(m,g,pops){const codes=D.local?g.local.map(c=>D.local.ancestries
 
 function renderPreview(){const el=$("#prev");if(!el)return;if(!D.local){el.innerHTML=`<h2>Chromosome painting</h2><p style="margin-top:8px">Analysis pending. No local ancestry results were found.</p>`;return}
  const ch=D.local.chromosomes.slice(0,3),want=linkedCodes(),names=[...S.groups].map(i=>GM().groups.find(g=>g.id===i)?.label),none=S.groups.size&&!want.size;
- el.innerHTML=`<div class="head"><h2>Chromosome painting</h2><button class="btn sm" id="viewall">View all chromosomes</button></div>
+ el.innerHTML=`<div class="head"><h2>Chromosome <em>painting</em></h2><button class="btn sm" id="viewall">View all chromosomes</button></div>
  <p>${none?`${esc(names.join(", "))} has no matching label here. The local ancestry reference has only ${D.local.ancestries.map(a=>esc(a.label)).join(", ")}.`:S.groups.size?`Highlighting ${[...want].map(c=>esc(D.local.ancestries.find(a=>a.id===c).label)).join(" and ")}, the painting ${want.size>1?"labels":"label"} for ${esc(names.join(", "))}.`:`Chromosomes ${ch.map(c=>c.chrom).join(", ")}. Each has two tracks, haplotype A above haplotype B.`}</p>
  <div style="margin:18px 0 14px">${ch.map(c=>chrRow(c,D.local.chromosomes,none?new Set(["-"]):want)).join("")}</div>${legend(false)}
  <p style="font-size:13px;margin-top:14px">Local calls use a separate method and a smaller set of groups, so their totals differ from the composition above.</p><div class="src">Source: ${esc(D.local.source)}</div>`;
@@ -398,7 +399,7 @@ function renderPCA(){const m=GM(),p=m.pca,el=$("#pca");drawPCA=null;if(!p){el.in
   let x0=1/0,x1=-1/0,y0=1/0,y1=-1/0;for(const q of Q){x0=Math.min(x0,q[2+a]);x1=Math.max(x1,q[2+a]);y0=Math.min(y0,q[2+b]);y1=Math.max(y1,q[2+b])}
   if(S.near&&you){const rx=(x1-x0)*.11,ry=(y1-y0)*.11;x0=you[a]-rx;x1=you[a]+rx;y0=you[b]-ry;y1=you[b]+ry}
   const X=v=>34+(v-x0)/(x1-x0)*(w-50),Y=v=>h-34-(v-y0)/(y1-y0)*(h-50);
-  g.strokeStyle="rgba(200,212,245,.13)";g.strokeRect(26.5,8.5,w-34,h-34);g.fillStyle="#A6B1C8";g.font='12px "Avenir Next",Avenir,"Segoe UI",sans-serif';g.textAlign="center";
+  g.strokeStyle="rgba(200,212,245,.13)";g.strokeRect(26.5,8.5,w-34,h-34);g.fillStyle="#A6B1C8";g.font="12px system-ui,sans-serif";g.textAlign="center";
   const vr=i=>p.variance[i]!=null?` (${(p.variance[i]*100).toFixed(1)}% of variance)`:"";g.fillText(`PC${a+1}${vr(a)}`,w/2,h-7);g.save();g.translate(14,h/2-10);g.rotate(-Math.PI/2);g.fillText(`PC${b+1}${vr(b)}`,0,0);g.restore();
   g.save();g.beginPath();g.rect(27,9,w-35,h-35);g.clip();pts=[];const R=S.near?4:2.4,ids=p.groups;
   for(const pass of[0,1])for(const q of Q){const id=ids[q[0]],on=!S.groups.size||S.groups.has(id);if(on!==!!pass)continue;const x=X(q[2+a]),y=Y(q[2+b]);g.globalAlpha=on?.78:.12;g.fillStyle=col(id);g.beginPath();g.arc(x,y,R,0,7);g.fill();if(on)pts.push([x,y,q])}
@@ -448,7 +449,7 @@ function renderLocal(){const el=$("#p-local");if(!D?.local){el.innerHTML=pending
  el.innerHTML=`<div class="stack">
  ${n<22?`<div class="note"><b>Incomplete analysis.</b> Only ${n===1?"chromosome":"chromosomes"} ${l.chromosomes.map(c=>c.chrom).join(", ")} ${n===1?"has":"have"} been analyzed. Nothing here describes the whole genome.</div>`:""}
  ${weak.map(a=>`<div class="note"><b>Read ${esc(a.label)} with caution.</b> On simulated genomes with known answers, this pipeline recovered only ${pct(a.recall,0)} of true ${esc(a.label)} stretches${a.confused_with?` and confused the rest mostly with ${esc(a.confused_with.replace(/([a-z])([A-Z])/g,"$1 $2").replace(/, (?=[^,]*$)/," and "))}`:""}. The posterior does not capture this error.</div>`).join("")}
- <div class="card"><div class="head"><h2>Chromosome painting</h2><span class="k">${n} of 22 autosomes, ${esc(l.assembly)}</span></div>
+ <div class="card"><div class="head"><h2>Chromosome <em>painting</em></h2><span class="k">${n} of 22 autosomes, ${esc(l.assembly)}</span></div>
  <p>Upper track is haplotype A, lower is haplotype B. The files hold no parental information, so neither can be called maternal or paternal, and A on one chromosome need not be the same parent as A on the next.</p>
  <div class="ctl" style="margin-bottom:16px">${legend(true)}</div>
  <div class="ctl" style="margin-top:0"><label>Chromosome <select id="csel"><option value="all">All</option>${l.chromosomes.map(c=>`<option ${S.chrom===c.chrom?"selected":""}>${c.chrom}</option>`).join("")}</select></label>
@@ -503,7 +504,7 @@ function renderStats(){const l=L(),one=l.chromosomes.find(c=>c.chrom===S.chrom),
  <div class="tw"><table><thead><tr><th>Ancestry</th><th class="r">Assigned</th><th class="r">Share of assigned</th><th class="r">Segments</th><th class="r">Longest</th><th class="r">Mean posterior</th><th class="r">Simulated accuracy</th></tr></thead><tbody>${Object.entries(r.code).sort((a,b)=>b[1].bp-a[1].bp).map(([k,o])=>{const a=l.ancestries[k];return`<tr><td>${T(o,k)}</td><td class="r">${mb(o.bp)} Mb</td><td class="r">${r.assigned?pct(o.bp/r.assigned):"n/a"}</td><td class="r">${o.n}</td><td class="r">${mb(o.longest.observed)} Mb</td><td class="r">${o.w?(o.pw/o.w).toFixed(2):"n/a"}</td><td class="r ${a.recall!=null&&a.recall<.7?"wrn":""}">${a.recall!=null?pct(a.recall,0)+(a.recall<.7?", low":""):"n/a"}</td></tr>`}).join("")}</tbody></table></div>
  <p style="font-size:13px;margin-top:12px">Lengths count base pairs with markers. Simulated accuracy is the share of true stretches the method recovered, measured on chromosome 22 of synthetic genomes.</p><div class="src">Source: ${esc(l.source)}, resources/rfmix/accuracy.tsv</div>`;
  const R=stats(l.chromosomes,S.thr);
- $("#lchr").innerHTML=`<h2>Composition by chromosome</h2><p style="margin-top:8px">Share of each chromosome’s assigned length${S.thr?` at posterior ≥ ${S.thr.toFixed(2)}`:""}. Hover for figures.</p><div style="margin-top:18px">${l.chromosomes.map(c=>{const b=R.by[c.chrom],t=Object.values(b).reduce((x,y)=>x+y,0);return`<div class="chr" style="padding:3px 0"><span style="font:13px var(--sans);color:var(--mut);text-align:right">chr${c.chrom}</span><div class="sbar" style="margin:0;height:12px" data-cc="${c.chrom}">${t?l.ancestries.map((a,i)=>b[i]?`<i style="--c:${col(a.id)};flex:${b[i]} 0 0" class="${S.codes.size&&!S.codes.has(a.id)?"dimmed":""}"></i>`:"").join(""):`<i style="--c:var(--none);flex:1"></i>`}</div></div>`}).join("")}</div>`;
+ $("#lchr").innerHTML=`<h2>Composition by chromosome</h2><p style="margin-top:8px">Share of each chromosome’s assigned length${S.thr?` at posterior ≥ ${S.thr.toFixed(2)}`:""}. Hover for figures.</p><div style="margin-top:18px">${l.chromosomes.map(c=>{const b=R.by[c.chrom],t=Object.values(b).reduce((x,y)=>x+y,0);return`<div class="chr" style="padding:3px 0"><span style="font:13px var(--mono);color:var(--mut);text-align:right">chr${c.chrom}</span><div class="sbar" style="margin:0;height:12px" data-cc="${c.chrom}">${t?l.ancestries.map((a,i)=>b[i]?`<i style="--c:${col(a.id)};flex:${b[i]} 0 0" class="${S.codes.size&&!S.codes.has(a.id)?"dimmed":""}"></i>`:"").join(""):`<i style="--c:var(--none);flex:1"></i>`}</div></div>`}).join("")}</div>`;
  $$("[data-cc]").forEach(e=>{e.onpointermove=v=>{const b=R.by[e.dataset.cc],t=Object.values(b).reduce((x,y)=>x+y,0);showTip(`<b>Chromosome ${e.dataset.cc}</b>`+(t?Object.entries(b).sort((x,y)=>y[1]-x[1]).map(([k,q])=>`<span class="dot" style="--c:${col(l.ancestries[k].id)}"></span> ${esc(l.ancestries[k].label)} ${pct(q/t)}`).join("<br>"):"Nothing above the threshold"),v.clientX,v.clientY)};e.onpointerleave=hideTip});
  const w=D.global.models.find(m=>m.id==="world"),all=stats(l.chromosomes,0),cmp=$("#lcmp");if(!w||l.chromosomes.length<22){cmp.hidden=true;return}
  cmp.innerHTML=`<h2>Two different estimates</h2><p style="margin-top:8px">The global estimate fits genome-wide allele frequencies. The local total adds up painted segments. They use the same source panel but different methods and group definitions, so they should not be merged or averaged. For overall proportions, the global estimate is the more precise one.</p>
@@ -518,7 +519,7 @@ function renderAncient(){const el=$("#p-ancient");maps.a?.destroy();const a=D?.a
  const x=a.mixture;el.innerHTML=`<div class="stack"><div class="note"><b>These estimates are conditional.</b> Each percentage answers “which mix of these particular sources fits best?”. A different source list or model gives different numbers. Similarity to an ancient group is not proof of descent from it, and the age of a sample is not the date of any mixture.</div>
  ${x?`${x.outgroup_share>.05?`<div class="note"><b>This mixture model fits poorly.</b> The outgroups, included to catch ancestry the sources cannot explain, take ${pct(x.outgroup_share)}. Above 5% the pipeline treats the source list as incomplete, which distorts every other share.</div>`:""}
  <div class="card" id="acomp"></div>
- <div class="card mapcard"><div style="padding:28px 28px 18px"><div class="head"><h2>Where the samples were found</h2>${S.periods.size||S.anc?'<button class="link" id="aclr">Clear selection</button>':""}</div><p>Burial or excavation sites of the ancient reference individuals. No routes are drawn, because no analysis here estimated any.</p><div class="legend" id="aper" style="margin-top:16px"></div></div><div class="map" id="map-a" style="min-height:520px"></div><div class="mcap">Marker size follows the number of individuals at a site.<div class="src">Source: AADR annotation, ${esc(x.dataset)}</div></div></div>
+ <div class="card mapcard"><div style="padding:28px 28px 18px"><div class="head"><h2>Where the <em>samples</em> were found</h2>${S.periods.size||S.anc?'<button class="link" id="aclr">Clear selection</button>':""}</div><p>Burial or excavation sites of the ancient reference individuals. No routes are drawn, because no analysis here estimated any.</p><div class="legend" id="aper" style="margin-top:16px"></div></div><div class="map" id="map-a" style="min-height:520px"></div><div class="mcap">Marker size follows the number of individuals at a site.<div class="src">Source: AADR annotation, ${esc(x.dataset)}</div></div></div>
  <div class="card" id="atl"></div>`:pending("No ancient mixture model was found.","Run step 5 of the pipeline, then rebuild this report.")}
  ${a.qpadm?'<div class="card" id="aqp"></div>':pending("No qpAdm models were found.","Run step 8 of the pipeline, then rebuild this report.")}
  ${a.archaic?'<div class="card" id="aar"></div>':pending("No Neanderthal estimate was found.","Run step 9 of the pipeline, then rebuild this report.")}</div>`;
@@ -538,13 +539,13 @@ function renderPeriods(){const el=$("#aper"),have=P_ORDER.filter(p=>p!=="Present
  $$("[data-per]",el).forEach(b=>b.onclick=()=>{const p=b.dataset.per;S.periods.has(p)?S.periods.delete(p):S.periods.add(p);if(S.anc&&!shownA(X().sources.find(s=>s.id===S.anc)))S.anc=null;syncAncient();$(`[data-per="${p}"]`).focus();clr()});
  const clr=()=>{let b=$("#aclr");const need=S.periods.size||S.anc,h=$("#map-a").previousElementSibling.querySelector(".head");if(need&&!b){b=document.createElement("button");b.className="link";b.id="aclr";b.textContent="Clear selection";h.append(b)}if(!need)b?.remove();if(b)b.onclick=()=>{S.periods.clear();S.anc=null;syncAncient()}};clr()}
 function renderAComp(){const x=X(),foc=document.activeElement?.dataset?.anc,mx=Math.max(...x.sources.map(s=>s.hi??s.share));
- $("#acomp").innerHTML=`<div class="head"><h2>Ancient composition</h2><span class="k num">${int(x.sites)} SNPs, ${x.bootstrap??"?"} bootstrap replicates</span></div><p>Estimated mixture shares in one supervised model. The white line is the 95% bootstrap interval; it does not include error from choosing the wrong sources.</p>
+ $("#acomp").innerHTML=`<div class="head"><h2>Ancient <em>composition</em></h2><span class="k num">${int(x.sites)} SNPs, ${x.bootstrap??"?"} bootstrap replicates</span></div><p>Estimated mixture shares in one supervised model. The white line is the 95% bootstrap interval; it does not include error from choosing the wrong sources.</p>
  <div style="margin:18px 0 6px">${x.sources.map(s=>`<button class="abar ${(S.anc&&S.anc!==s.id)||!shownA(s)?"dimmed":""}" data-anc="${esc(s.id)}" aria-pressed="${S.anc===s.id}"><span class="an">${esc(s.label)}<small>${esc(catName(s.category))}</small></span><span class="tr"><span class="fl" style="--c:${acol(s.category)};width:${s.share/mx*100}%"></span>${s.lo!=null?`<span class="ci" style="left:${s.lo/mx*100}%;width:${(s.hi-s.lo)/mx*100}%"></span>`:""}</span><span class="pc num">${pct(s.share)}<small>${ci(s)}</small></span></button>`).join("")}</div>
  <div class="src">Source: ${esc(x.source)}</div>`;
  $$("#acomp [data-anc]").forEach(b=>b.onclick=()=>pickAnc(b.dataset.anc));if(foc)$(`#acomp [data-anc="${foc}"]`)?.focus({preventScroll:true})}
 function renderTimeline(){const el=$("#atl"),src=X().sources.filter(s=>s.bp).sort((a,b)=>b.bp[1]-a.bp[1]),miss=X().sources.filter(s=>!s.bp),W=1120,x0=250,x1=1010,rh=34,H=src.length*rh+46,old=Math.max(...src.map(s=>s.bp[2]));
  const top=Math.ceil(old/5000)*5000,x=b=>x0+(1-Math.sqrt(b/top))*(x1-x0),ticks=[0,1000,2500,5000,7500,10000,15000,20000,25000,30000,40000].filter(t=>t<=top);
- el.innerHTML=`<div class="head"><h2>Through time</h2><span class="k">oldest first, years before 1950</span></div><p>Bars span the ages of the individuals in each reference group and dots mark the median. These are ages of samples, not of ancestry entering your family. The scale is compressed toward the past. Select a row for its sites and sample identifiers.</p>
+ el.innerHTML=`<div class="head"><h2>Through <em>time</em></h2><span class="k">oldest first, years before 1950</span></div><p>Bars span the ages of the individuals in each reference group and dots mark the median. These are ages of samples, not of ancestry entering your family. The scale is compressed toward the past. Select a row for its sites and sample identifiers.</p>
  <div class="tl" style="margin-top:14px"><svg class="axis" viewBox="0 0 ${W} ${H}" style="min-width:860px;width:100%;display:block">${ticks.map(t=>`<line x1="${x(t)}" x2="${x(t)}" y1="8" y2="${H-26}" stroke="rgba(200,212,245,.09)"/><text x="${x(t)}" y="${H-8}" text-anchor="middle">${t?int(t):"present"}</text>`).join("")}<text x="${W}" y="${H-8}" text-anchor="end">Share ± SE</text>
  ${src.map((s,i)=>{const y=i*rh+24,c=acol(s.category),on=(!S.anc||S.anc===s.id)&&shownA(s);return`<g class="trow ${S.anc===s.id?"on":""}" data-anc="${esc(s.id)}" opacity="${on?1:.3}" tabindex="0" role="button" aria-label="${esc(s.label)}, median ${bpS(s.bp[1])}, share ${pct(s.share)}"><rect x="0" y="${y-rh/2}" width="${W}" height="${rh}" fill="transparent"/><text class="nm" x="0" y="${y}" style="font-size:14px;fill:#F6F5FC">${esc(s.label)}</text><text x="0" y="${y+14}" style="font-size:11.500px">${esc(s.periods.join(", "))}</text>
  <line x1="${x(s.bp[2])}" x2="${x(s.bp[0])}" y1="${y}" y2="${y}" stroke="${c}" stroke-width="7" stroke-linecap="round" opacity=".38"/><circle cx="${x(s.bp[1])}" cy="${y}" r="5.500" fill="${c}" stroke="#131B2B" stroke-width="2"/><text x="${W}" y="${y+4}" text-anchor="end" style="font-size:13px;fill:#F6F5FC">${(s.share*100).toFixed(1)} ± ${s.se!=null?(s.se*100).toFixed(1):"n/a"}%</text></g>`}).join("")}</svg></div>
@@ -552,14 +553,14 @@ function renderTimeline(){const el=$("#atl"),src=X().sources.filter(s=>s.bp).sor
  $$(".trow",el).forEach(r=>{const go=()=>{const id=r.dataset.anc;pickAnc(id);$$("#atl .trow").find(q=>q.dataset.anc===id)?.focus({preventScroll:true})};r.onclick=go;r.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go()}};
   r.onpointermove=e=>{const s=src.find(s=>s.id===r.dataset.anc);showTip(`<b>${esc(s.label)}</b><span>Sample ages</span> ${s.bp[2]===0?"present day":`${int(s.bp[0])}–${int(s.bp[2])} BP`}<br><span>Median</span> ${bpS(s.bp[1])}<br><span>Individuals</span> ${s.n}`,e.clientX,e.clientY)};r.onpointerleave=hideTip});
  const s=src.find(s=>s.id===S.anc);if(s)$("#adet").innerHTML=`<div style="border-top:1px solid var(--line);margin-top:18px;padding-top:20px"><h3><span class="dot" style="--c:${acol(s.category)};margin-right:10px"></span>${esc(s.label)}</h3><dl class="kv"><dt>Estimated share</dt><dd>${pct(s.share)}, standard error ${s.se!=null?pct(s.se):"not available"}, 95% interval ${ci(s)}</dd><dt>Individuals</dt><dd>${s.n}</dd><dt>Dataset</dt><dd>${esc(X().dataset)}</dd></dl>
- <div class="tw"><table><thead><tr><th>AADR group</th><th>Period</th><th>Sample ages</th><th>Sites</th><th>Sample identifiers and publications</th></tr></thead><tbody>${s.groups.map(g=>`<tr><td>${esc(g.name)}<br><span style="color:var(--mut)">${g.n} from ${esc(g.country)}</span></td><td>${esc(g.period||"not stated")}</td><td class="num">${g.bp[2]===0?"present day":g.bp[0]===g.bp[2]?int(g.bp[0])+" BP":`${int(g.bp[0])}–${int(g.bp[2])} BP`}</td><td>${g.sites.slice(0,4).map(q=>`${esc(q.place)} (${q.n})`).join("<br>")}${g.sites.length>4?`<br><span style="color:var(--mut)">and ${g.sites.length-4} more</span>`:""}</td><td><details><summary style="justify-content:flex-start"><span class="link">${g.ids.length} identifiers</span></summary><p style="font:12px/1.7 var(--sans);margin-top:6px;overflow-wrap:anywhere">${g.ids.map(esc).join(", ")}</p></details><span style="font-size:13px;color:var(--mut)">${g.pubs.map(p=>/^https:\/\/doi\.org\//.test(p.doi||"")?`<a href="${esc(p.doi)}" target="_blank" rel="noopener noreferrer">${esc(p.name)}</a>`:esc(p.name)).join(", ")}</span></td></tr>`).join("")}</tbody></table></div></div>`}
+ <div class="tw"><table><thead><tr><th>AADR group</th><th>Period</th><th>Sample ages</th><th>Sites</th><th>Sample identifiers and publications</th></tr></thead><tbody>${s.groups.map(g=>`<tr><td>${esc(g.name)}<br><span style="color:var(--mut)">${g.n} from ${esc(g.country)}</span></td><td>${esc(g.period||"not stated")}</td><td class="num">${g.bp[2]===0?"present day":g.bp[0]===g.bp[2]?int(g.bp[0])+" BP":`${int(g.bp[0])}–${int(g.bp[2])} BP`}</td><td>${g.sites.slice(0,4).map(q=>`${esc(q.place)} (${q.n})`).join("<br>")}${g.sites.length>4?`<br><span style="color:var(--mut)">and ${g.sites.length-4} more</span>`:""}</td><td><details><summary style="justify-content:flex-start"><span class="link">${g.ids.length} identifiers</span></summary><p style="font:12px/1.7 var(--mono);margin-top:6px;overflow-wrap:anywhere">${g.ids.map(esc).join(", ")}</p></details><span style="font-size:13px;color:var(--mut)">${g.pubs.map(p=>/^https:\/\/doi\.org\//.test(p.doi||"")?`<a href="${esc(p.doi)}" target="_blank" rel="noopener noreferrer">${esc(p.name)}</a>`:esc(p.name)).join(", ")}</span></td></tr>`).join("")}</tbody></table></div></div>`}
 
 /* ---- qpAdm */
 const QC={Iran_N:"#C5AFFF",Anatolia_N:"#DF9B69",Steppe:"#F6D670",Levant_N:"#B98A4E",East_Asian:"#7C88A6",CHG:"#E9DBC0",EHG:"#C9808A"};
 function renderQp(){const q=D.ancient.qpadm,el=$("#aqp"),M=q.models;S.qp??=new Set([...new Set([...M.filter(m=>!m.rejected&&m.feasible),...M])].slice(0,2).map(m=>m.id));
  const good=M.filter(m=>!m.rejected&&m.feasible),sel=M.filter(m=>S.qp.has(m.id)),lim=v=>Math.max(-3,Math.min(3,v)),all=sel.flatMap(m=>m.weights.flatMap(w=>[lim(w.weight-w.se),lim(w.weight+w.se)])),lo=Math.min(-.1,...all),hi=Math.max(1,...all),x=v=>(lim(v)-lo)/(hi-lo)*100;
  const verdict=m=>m.rejected?'<span class="bad">Rejected</span>':m.feasible?'<span class="ok">Not rejected</span>':'<span class="wrn">Not rejected, but infeasible</span>',P=p=>p<.001?p.toExponential(1):p.toFixed(3),nm=s=>s.replace(/_/g," ").replace(/^(\d)way /,"$1-way ").replace("eastasian","East Asian").replace(/\bchg\b/,"CHG").replace(/\b(iran|anatolia|levant)\b/g,m=>m[0].toUpperCase()+m.slice(1));
- el.innerHTML=`<div class="head"><h2>Model quality</h2><span class="k">qpAdm, ${esc(q.software||"version not recorded")}</span></div>
+ el.innerHTML=`<div class="head"><h2>Model <em>quality</em></h2><span class="k">qpAdm, ${esc(q.software||"version not recorded")}</span></div>
  <p>qpAdm tests whether a set of sources can explain a genome at all. A p-value below 0.05 rejects the model. A higher one means it survived the test, not that it is true. A weight below 0 or above 1 makes a model infeasible whatever its p-value.</p>
  <p style="margin-top:12px;color:var(--ink)">${good.length?`${good.length} of ${M.length} models ${good.length>1?"are":"is"} neither rejected nor infeasible: ${good.map(m=>esc(nm(m.id))).join(", ")}. ${good.map(m=>{const z=m.weights.filter(w=>w.weight-1.96*w.se<=0).map(w=>nm(w.source));return z.length?`In ${esc(nm(m.id))}, the 95% range for ${esc(z.join(" and "))} still includes zero.`:""}).join(" ")}`:`None of the ${M.length} models is both feasible and not rejected.`}</p>
  <div class="tw"><table><thead><tr><th>Compare</th><th>Model</th><th>Sources</th><th class="r">p-value</th><th class="r">χ²</th><th>Result</th></tr></thead><tbody>${M.map(m=>`<tr><td><input type="checkbox" data-qp="${esc(m.id)}" ${S.qp.has(m.id)?"checked":""} aria-label="Compare ${esc(nm(m.id))}" style="accent-color:#E3C68A;width:17px;height:17px"></td><td>${esc(nm(m.id))}<br><span style="color:var(--mut);font-size:13px">${esc(m.note)}</span></td><td>${m.weights.map(w=>esc(nm(w.source))).join(", ")}</td><td class="r">${P(m.p)}</td><td class="r">${m.chisq.toFixed(1)}</td><td>${verdict(m)}</td></tr>`).join("")}</tbody></table></div>
@@ -572,7 +573,7 @@ function renderQp(){const q=D.ancient.qpadm,el=$("#aqp"),M=q.models;S.qp??=new S
 
 /* ---- Neanderthal */
 function renderArch(){const a=D.ancient.archaic,ks=Object.keys(a.statistics);S.arch=ks.includes(S.arch)?S.arch:ks[0];const R=[...a.statistics[S.arch]].sort((p,q)=>q.pct-p.pct),lo=Math.min(0,...R.map(r=>r.lo)),hi=Math.max(...R.map(r=>r.hi)),x=v=>(v-lo)/(hi-lo)*100,you=R.find(r=>r.target),lab=k=>k==="neanderthal"?"Main estimate":k.replace(/^neanderthal_/,"").replace(/^./,m=>m.toUpperCase())+" cross-check";
- $("#aar").innerHTML=`<div class="head"><h2>Neanderthal ancestry</h2>${ks.length>1?`<div class="seg" role="group" aria-label="Statistic">${ks.map(k=>`<button data-ar="${esc(k)}" aria-pressed="${k===S.arch}">${esc(lab(k))}</button>`).join("")}</div>`:""}</div>
+ $("#aar").innerHTML=`<div class="head"><h2>Neanderthal <em>ancestry</em></h2>${ks.length>1?`<div class="seg" role="group" aria-label="Statistic">${ks.map(k=>`<button data-ar="${esc(k)}" aria-pressed="${k===S.arch}">${esc(lab(k))}</button>`).join("")}</div>`:""}</div>
  <p>${you?`Your estimate is ${you.pct.toFixed(2)}% (95% interval ${you.lo.toFixed(2)}–${you.hi.toFixed(2)}%), from an f4 ratio. `:""}${you?`Your interval overlaps ${R.filter(r=>!r.target&&r.lo<=you.hi&&r.hi>=you.lo).length} of the ${R.length-1} comparison populations, so your place in this order is not meaningful. `:""}${lo<0?"A value just below zero is noise around zero.":""}</p>
  <div style="margin-top:20px">${R.map(r=>`<div style="display:grid;grid-template-columns:104px minmax(0,1fr) 62px;gap:14px;align-items:center;padding:5px 0"><span style="${r.target?"color:#F0D48C;font-weight:600":""}">${r.target?"You":esc(r.pop)}</span><span style="position:relative;height:14px"><span style="position:absolute;top:0;bottom:0;left:${x(0)}%;border-left:1px solid rgba(200,212,245,.35)"></span><span style="position:absolute;top:6px;height:2px;left:${x(r.lo)}%;width:${x(r.hi)-x(r.lo)}%;background:${r.target?"#F0D48C":"#66728F"}"></span><span style="position:absolute;top:${r.target?1:2}px;width:${r.target?12:10}px;height:${r.target?12:10}px;margin-left:-5px;border-radius:50%;left:${x(r.pct)}%;background:${r.target?"#F6D670":"#A6B1C8"}"></span></span><span class="num" style="text-align:right">${r.pct.toFixed(2)}%</span></div>`).join("")}</div><div class="src">Source: ${esc(a.source)}</div>`;
  $$("[data-ar]").forEach(b=>b.onclick=()=>{S.arch=b.dataset.ar;renderArch();$(`[data-ar="${S.arch}"]`).focus({preventScroll:true})})}
@@ -580,14 +581,14 @@ function renderArch(){const a=D.ancient.archaic,ks=Object.keys(a.statistics);S.a
 /* ============================================================ footer, shell */
 function renderFoot(){const f=$("#foot");if(!D){f.innerHTML="<p>This page runs entirely in your browser and sends nothing anywhere.</p>";return}const q=D.qc,ic={pass:'<span class="ok">Passed</span>',info:"Note",warning:'<span class="wrn">Warning</span>',error:'<span class="bad">Error</span>'},n=l=>D.validation.filter(v=>v.level===l).length;
  f.innerHTML=`<h2>Data and checks</h2><p style="margin:8px 0 14px">Built ${esc(D.generated)} from local files. This page sends nothing over the network.</p>
- <details><summary><h3>Analyses found (${D.inventory.filter(i=>i.status==="available").length} of ${D.inventory.length})</h3></summary><div class="tw"><table><thead><tr><th>Step</th><th>Analysis</th><th>Status</th><th>Source file</th></tr></thead><tbody>${D.inventory.map(i=>`<tr><td>${i.step}</td><td>${esc(i.name)}${i.detail?`<br><span style="color:var(--mut);font-size:13px">${esc(i.detail)}</span>`:""}</td><td>${i.status==="available"?`<span class="ok">Available</span>${i.modified?`, ${esc(i.modified)}`:""}`:'<span class="wrn">Missing</span>'}</td><td style="font:12px var(--sans);overflow-wrap:anywhere">${esc(i.source)}</td></tr>`).join("")}</tbody></table></div>${D.not_run.length?`<p>Not run: ${D.not_run.map(esc).join("; ")}.</p>`:""}</details>
+ <details><summary><h3>Analyses found (${D.inventory.filter(i=>i.status==="available").length} of ${D.inventory.length})</h3></summary><div class="tw"><table><thead><tr><th>Step</th><th>Analysis</th><th>Status</th><th>Source file</th></tr></thead><tbody>${D.inventory.map(i=>`<tr><td>${i.step}</td><td>${esc(i.name)}${i.detail?`<br><span style="color:var(--mut);font-size:13px">${esc(i.detail)}</span>`:""}</td><td>${i.status==="available"?`<span class="ok">Available</span>${i.modified?`, ${esc(i.modified)}`:""}`:'<span class="wrn">Missing</span>'}</td><td style="font:12px var(--mono);overflow-wrap:anywhere">${esc(i.source)}</td></tr>`).join("")}</tbody></table></div>${D.not_run.length?`<p>Not run: ${D.not_run.map(esc).join("; ")}.</p>`:""}</details>
  <details><summary><h3>Checks (${n("error")} errors, ${n("warning")} warnings, ${n("pass")} passed)</h3></summary><div class="tw"><table><tbody>${D.validation.map(v=>`<tr><td style="white-space:nowrap">${ic[v.level]}</td><td>${esc(v.message)}</td></tr>`).join("")}</tbody></table></div></details>
  ${q?`<details><summary><h3>Sequencing quality</h3></summary><dl class="kv"><dt>Assembly</dt><dd>${esc(D.assembly)}</dd><dt>Variant records</dt><dd>${int(q.records)}</dd><dt>SNVs, indels</dt><dd>${int(q.snvs)}, ${int(q.indels)}</dd><dt>Median depth</dt><dd>${q.depth}×</dd><dt>Median genotype quality</dt><dd>${q.gq}</dd><dt>Ts/Tv</dt><dd>${q.ts_tv}</dd><dt>Het/hom-alt ratio</dt><dd>${q.het_hom}</dd></dl><div class="src">Source: ${esc(q.source)}</div></details>`:""}
  <p style="font-size:13px;margin-top:20px;max-width:92ch">${esc(A?.credits||"")} A personal research report, not a clinical or genealogical finding.</p>`}
 const TABS=["global","local","ancient"];
 function go(t,top){TABS.forEach(k=>{const b=$("#t-"+k),on=k===t;b.setAttribute("aria-selected",on);b.tabIndex=on?0:-1;$("#p-"+k).hidden=!on});hideTip();if(t==="local"&&D?.local)paintLocal();if(t==="global")drawPCA?.();if(top)$(".tabs").scrollIntoView({behavior:still?"auto":"smooth"});try{history.replaceState(null,"","#"+t)}catch{}}
 TABS.forEach((k,i)=>{const b=$("#t-"+k);b.onclick=()=>go(k);b.onkeydown=e=>{const j={ArrowRight:i+1,ArrowLeft:i-1,Home:0,End:2}[e.key];if(j==null)return;const n=TABS[(j+3)%3];go(n);$("#t-"+n).focus()}});
-function renderAll(){const o=D?.owner||{name:"",first:"",initials:""},g=o.first?`${esc(o.first)}’s Genome`:"Your Genome";$("#title").innerHTML=g;$("#brand").textContent=o.first?`${o.first}’s Genome`:"Genome";$("#ava").textContent=o.initials;$("#eye").textContent=o.name?`${o.name} / Ancestry atlas`:"Ancestry atlas";
+function renderAll(){const o=D?.owner||{name:"",first:"",initials:""},g=o.first?`${esc(o.first)}’s <em>Genome</em>`:"Your <em>Genome</em>";$("#title").innerHTML=g;$("#brand").textContent=o.first?`${o.first}’s Genome`:"Genome";$("#ava").textContent=o.initials;$("#eye").textContent=o.name?`${o.name} / Ancestry atlas`:"Ancestry atlas";
  renderGlobal();renderLocal();renderAncient();renderFoot()}
 
 /* ---- loading a results file; read in the page, never sent anywhere */
