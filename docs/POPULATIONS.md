@@ -288,9 +288,8 @@ and the AADR has no present-day Irish group. Irish ancestry therefore lands in
 That is a real limit of the regional layer, and 7 Scottish individuals is a
 thin basis for anything.
 
-**The ancient layer is a different story.** Steps 5 and 8 are not restricted
-to present-day samples, and the AADR carries 104 ancient individuals from
-Ireland across 11 groups spanning the Mesolithic to the Vikings:
+**The ancient layer does better.** The AADR carries 104 ancient individuals
+from Ireland across 11 groups spanning the Mesolithic to the Vikings:
 
 | Group | n | Date (BP) | First published by |
 |---|---|---|---|
@@ -305,6 +304,41 @@ Ireland across 11 groups spanning the Mesolithic to the Vikings:
 | Ireland_N | 2 | 4,800–5,131 | CassidyBradleyNature2020, CassidyBradleyPNAS2016 |
 | Ireland_Mesolithic | 2 | 6,001–6,658 | CassidyBradleyNature2020 |
 | Ireland_EarlyMedieval-oSteppe | 1 | 950 | GretzingerSchiffelsNature2022 |
+
+### How `-p europe` uses them
+
+Step 8 uses 77 of the 104 as three qpAdm sources:
+
+| Source | n | Made from | Models that use it |
+|---|---|---|---|
+| Ireland_Neolithic | 40 | the best-covered of N, EN, EN_MN, MN, LN and Megalithic | with Steppe: Irish farmers plus steppe |
+| Ireland_BA | 3 | EBA, all from Rathlin Island | alone |
+| Ireland_Medieval | 34 | EarlyMedieval | alone |
+
+The other 27: 13 are marked Questionable or Critical by the AADR's curators,
+including both Mesolithic genomes; 10 Neolithic ones fall past the limit of 40
+per source; and the 4 Vikings are too few to tell apart from medieval Irish.
+Step 5 uses none, because medieval Irish people were already a mixture of the
+sources in its list.
+
+**A fit does not mean Irish.** These models were run on 22 public genomes, none
+of them Irish because no open present-day Irish genomes exist. p above 0.05
+means the model fits:
+
+| Genomes | Medieval Irish alone | Bronze Age Irish alone | Irish farmers + steppe |
+|---|---|---|---|
+| British (10) | 5 fit, 9 above 0.01 | 1 fits | 6 fit |
+| Orcadian (2) | 1 fits, both above 0.01 | 1 fits, barely | 1 fits |
+| French (2) | p < 0.001 | p < 1e-6 | both fit |
+| Sardinian (2) | p < 1e-80 | p < 1e-70 | both fit |
+| Finnish, Russian, Tuscan (2 each) | p < 1e-14 | p < 1e-7 | none fit |
+
+- **Medieval Irish** is the useful one. It separates north-west Europe from the
+  rest of Europe, but not Irish from British. Look at the size of p, not only
+  which side of 0.05 it falls: 0.02 and 0.0000001 are very different results.
+- **Bronze Age Irish** rejects nearly everyone, and rests on 3 people.
+- **Irish farmers + steppe** is not evidence of Irish ancestry. It fits
+  Sardinians, because Neolithic farmers across Europe were closely related.
 
 ### Irish reference resources beyond the AADR
 
@@ -336,11 +370,8 @@ Until then, `-p europe` answers an Irish genome with Orcadian, English and
 Scottish, and the honest reading of such a result is "British Isles", not
 "Irish".
 
-So someone with Irish ancestry gets a weak answer from `-p europe`'s regional
-zoom and a strong one from qpAdm and the ancient sources, where Ireland is
-well sampled. `Ireland_EarlyMedieval` (38 individuals) and `Ireland_MN` (27)
-are the two best-powered, and either can be named as a left population in a
-copy of `resources/qpadm/europe.tsv`.
+The ancient models above are the only place in the pipeline where a genome is
+compared with people from Ireland itself.
 
 ---
 

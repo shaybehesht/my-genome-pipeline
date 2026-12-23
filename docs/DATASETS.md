@@ -174,7 +174,7 @@ worse than no regional panel at all.
 Each region file sorts AADR group IDs into buckets. The Iran file splits the
 AADR "Iranian" group by province — Mazandaran, Lorestan, Fars — because it
 carries province-level localities and the provinces differ. The Europe file
-notes that AADR has **no Irish group**; Orcadian, English, Scottish and
+notes that AADR has **no present-day Irish group**; Orcadian, English, Scottish and
 Icelandic are the nearest sampled populations, so an Irish genome reads as
 Atlantic north-west Europe rather than as any single label.
 

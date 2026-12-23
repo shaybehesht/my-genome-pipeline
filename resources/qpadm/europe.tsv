@@ -18,6 +18,7 @@
 #   kind = right | left | model
 #   for a model, aadr_groups holds the left names in order
 #   options: drop_right:A,B removes those rights for that model only
+#            add_right:A,B  also uses those sources as rights, for that model only
 #
 # AADR v66.p1 Human Origins.
 
@@ -39,9 +40,52 @@ left	EHG	Russia_Karelia_Mesolithic	-	Eastern hunter-gatherer
 left	CHG	Georgia_KotiasKlde_Mesolithic	-	Caucasus hunter-gatherer
 left	Levant_N	Israel_PPNB_LN;Jordan_PPNB_LN	-	Levantine Neolithic farmer; THIN -- 2 individuals, so read any model using it with that in mind
 
+# -- ancient Irish sources ---------------------------------------------------
+# The AADR has 104 ancient Irish individuals and no present-day ones. Its
+# curators pass 91 of them; the rest are marked Questionable or Critical and
+# the panel builder drops those, which removes both Mesolithic Irish genomes.
+#
+# These are sources here and NOT in step 5, on purpose. Step 5 divides a genome
+# between sources and always sums to 100%, and medieval Irish people were
+# themselves a mixture of the farmer, forager and steppe sources already in
+# that list, so adding them would only split one signal several ways. qpAdm
+# asks a question they can answer: could this genome descend from them?
+#
+# Ireland_Viking is left out: four people are too few to tell apart from
+# medieval Irish with outgroups this distant.
+left	Ireland_Neolithic	Ireland_N;Ireland_EN;Ireland_EN_MN;Ireland_MN;Ireland_LN;Ireland_Megalithic	-	Irish Neolithic farmers, about 5,700 to 4,500 years ago, before steppe ancestry reached Ireland
+left	Ireland_BA	Ireland_EBA	-	Early Bronze Age Irish, about 3,900 to 3,600 years ago; THIN -- 3 individuals, all from Rathlin Island
+left	Ireland_Medieval	Ireland_EarlyMedieval	-	Early medieval Irish, about 1,000 years ago
+
 # -- models ------------------------------------------------------------------
 model	2way_farmer_hg	Anatolia_N;WHG	-	farmers and foragers only; expected to fail for anyone with steppe ancestry, which is nearly every European
 model	3way_classic	Anatolia_N;WHG;Steppe	-	the standard model for present-day Europeans; the one most are expected to fit
 model	3way_no_whg	Anatolia_N;Steppe;CHG	-	drops the hunter-gatherer source, to see whether it is really needed
 model	4way_ehg	Anatolia_N;WHG;Steppe;EHG	-	adds eastern hunter-gatherer separately from the steppe that carries it
 model	4way_levant	Anatolia_N;WHG;Steppe;Levant_N	-	adds a Levantine farmer source, relevant around the Mediterranean
+#
+# The one-source models ask whether this genome and an ancient Irish group are
+# equally related to every outgroup, which is what descent from that group and
+# nothing else predicts. The outgroups above are too distant to answer: with
+# them alone, present-day British people as the only source also "explained"
+# two French genomes (p = 0.47 and 0.08). So these models add the four ancient
+# populations below, which is safe because they do not use them as sources.
+#
+# Measured with this panel on 22 public genomes (1000 Genomes and HGDP), none
+# of them Irish, because no open present-day Irish genomes exist:
+#
+#                         1way_irish_medieval   1way_irish_bronze_age   2way
+#   British (10)          5 fit; 9 above 0.01   1 fits                  6 fit
+#   Orcadian (2)          1 fits; 2 above 0.01  1 fits, barely          1 fits
+#   French (2)            p < 0.001             p < 1e-6                2 fit
+#   Sardinian (2)         p < 1e-80             p < 1e-70               2 fit
+#   Finnish, Russian,     p < 1e-14             p < 1e-7                none
+#     Tuscan (2 each)
+#
+# So: the medieval model separates north-west Europe from the rest, but cannot
+# tell Irish from British. The Bronze Age one rejects nearly everybody. And the
+# farmer model is not about Ireland at all: Irish Neolithic farmers stand in
+# equally well for the farmers other Europeans descend from.
+model	2way_irish_farmer_steppe	Ireland_Neolithic;Steppe	-	Irish Neolithic farmers plus steppe; fits many Europeans, so not a sign of Irish ancestry
+model	1way_irish_bronze_age	Ireland_BA	add_right:Anatolia_N,Steppe,EHG,WHG	Bronze Age Irish as the only source; expected to fail for nearly everyone
+model	1way_irish_medieval	Ireland_Medieval	add_right:Anatolia_N,Steppe,EHG,WHG	early medieval Irish as the only source; a fit means north-west European, not Irish

@@ -131,17 +131,17 @@ many individuals carry it and the paper that first published the data — is in
 
 There is no **present-day** Irish group in the AADR, so in the regional zoom
 Irish ancestry lands in British_Isles as Orcadian (30 individuals), English
-(22) or Scottish (7). The ancient layer is much better served: the AADR has
-104 ancient individuals from Ireland in 11 groups, Mesolithic to Viking, and
-`Ireland_EarlyMedieval` (38) and `Ireland_MN` (27) can both be used as qpAdm
-sources. See [Irish ancestry, present-day vs ancient](docs/POPULATIONS.md#irish-ancestry-present-day-vs-ancient).
+(22) or Scottish (7). It does have 104 ancient individuals from Ireland, and
+`-p europe` uses the 77 best of them as qpAdm sources: Neolithic farmers (40),
+Bronze Age (3) and early medieval (34). A fit there means north-west European,
+not Irish: British genomes fit too. See [Irish ancestry, present-day vs ancient](docs/POPULATIONS.md#irish-ancestry-present-day-vs-ancient).
 
 #### The ancient sources qpAdm tests (step 8)
 
 | Profile | Sources it can mix | Outgroups |
 |---|---|---|
 | `iran` | Iran_N, Anatolia_N, Steppe, Levant_N, CHG, EHG, East_Asian | Mbuti, Papuan, Han, Atayal, Karitiana, Chukchi, Kostenki_UP, Loschbour |
-| `europe` | WHG, Anatolia_N, Steppe, EHG, CHG, Levant_N | Mbuti, Papuan, Han, Atayal, Karitiana, Chukchi, Kostenki_UP, Iran_N |
+| `europe` | WHG, Anatolia_N, Steppe, EHG, CHG, Levant_N, Ireland_Neolithic, Ireland_BA, Ireland_Medieval | Mbuti, Papuan, Han, Atayal, Karitiana, Chukchi, Kostenki_UP, Iran_N |
 
 qpAdm is the one step that can say *no*: a model with p < 0.05 is rejected
 rather than reported as your ancestry.
@@ -603,6 +603,12 @@ The result is `reference/aadr_REGION/prepared/`, holding `ref.bed/bim/fam`,
 It has the same shape as step 2's output, so step 3 takes it with `-r`.
 
 ### Reading a regional result
+
+**Trust the nearest populations over the percentages.** Neighbouring regions of
+Europe are so alike that the percentages spread across them. A British person
+from the 1000 Genomes project, run with `-p europe`, came out as 19%
+British_Isles, 18% Iberia, 17% Eastern_Europe and 15% Western_Europe, while
+the nearest populations were Orcadian, Scottish, Icelandic and English.
 
 - **Proportions over regional buckets** are not continental ancestry. A
   genome from one region usually loads mostly onto that region, and the rest
