@@ -24,8 +24,10 @@
 # See resources/profiles/ for what each one sets, and docs/DATASETS.md for the
 # databases behind every step.
 #
-# Your genome file is read by the steps that need it and never copied, moved
-# or uploaded. Nothing here contacts a network except the reference downloads,
+# Your genome file is read by the steps that need it, and never changed, moved
+# or uploaded. If it is plain gzip rather than bgzip, step 1 writes a bgzipped
+# copy into results/, on this computer, because it cannot be indexed otherwise.
+# Nothing here contacts a network except the reference downloads,
 # which fetch public data only and send nothing about you.
 
 set -uo pipefail
@@ -200,7 +202,9 @@ rule
 PLANNED=(); SKIPPED=()
 for s in $STEPS; do
   out=$(step_outputs "$s")
-  if [[ $FORCE -eq 0 && -s $out ]]; then
+  # The maps draw on the steps before them and take seconds, so they are
+  # redrawn whenever one of those runs again.
+  if [[ $FORCE -eq 0 && -s $out && ! ( $s == 12 && ${#PLANNED[@]} -gt 0 ) ]]; then
     SKIPPED+=("$s")
     printf '  [skip] step %-3s %s\n' "$s" "$(step_label "$s")" >&2
   else

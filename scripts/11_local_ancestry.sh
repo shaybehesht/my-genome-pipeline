@@ -99,6 +99,13 @@ log "chromosomes: $CHROMS"
 
 mkdir -p "$OUTDIR/work"
 
+# This is the one step that jumps from chromosome to chromosome instead of
+# reading straight through, so it is the one step that needs an index.
+source "$SCRIPT_DIR/lib/files.sh"
+INPUT=$(indexed_vcf "$INPUT" "$REPO_DIR/results/$NAME/01_explore/$NAME.bgzf.vcf.gz" \
+  "$OUTDIR/work/input.bgzf.vcf.gz" "$THREADS") \
+  || die "could not make an indexed copy of $INPUT; is the file complete?"
+
 if [[ -z $SAMPLE ]]; then
   # awk reads the whole list: `head -1` would exit early, bcftools would get
   # SIGPIPE, and `set -o pipefail` would kill this script without a message.
@@ -139,10 +146,10 @@ for c in $CHROMS; do
     awk -v p="$PREFIX" 'BEGIN {OFS="\t"} {print p $1, $2}' "$OUT.sites.ref" \
       > "$OUT.sites.qry"
 
-    bcftools view -R "$OUT.sites.qry" -s "$SAMPLE" -Ou "$INPUT" 2>/dev/null \
+    bcftools view -R "$OUT.sites.qry" -s "$SAMPLE" -Ou "$INPUT" 2>"$OUT.read.log" \
       | bcftools norm -m -any -Ou 2>/dev/null \
       | bcftools view -v snps -Oz -o "$OUT.raw.vcf.gz" 2>/dev/null \
-      || die "could not read $INPUT at chr$c"
+      || die "could not read $INPUT at chr$c: $(tail -1 "$OUT.read.log")"
 
     REF_CHR=$(awk 'NR == 1 {print $1}' "$OUT.sites.ref")
     QRY_CHR=$(awk 'NR == 1 {print $1}' "$OUT.sites.qry")

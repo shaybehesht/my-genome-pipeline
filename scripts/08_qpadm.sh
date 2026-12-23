@@ -163,13 +163,14 @@ awk -F'\t' 'BEGIN {OFS="\t"}
   $1 == "right" || $1 == "left" {
     n = split($3, g, ";")
     for (i = 1; i <= n; i++) if (g[i] != "") print "group", g[i], $1, $2, "-"
-  }' "$MODEL" | sort -u > "$REGION"
+  }' "$MODEL" | LC_ALL=C sort -u > "$REGION"
 [[ -s $REGION ]] || die "no populations found in $MODEL"
 
 # A panel built before a population was added to the setup file does not hold
 # it, and every model naming it would be skipped. So compare, and rebuild.
+source "$SCRIPT_DIR/lib/files.sh"
 REBUILD=$FORCE
-if [[ -s "$PANELDIR/work_regions.tsv" ]] && ! cmp -s "$REGION" "$PANELDIR/work_regions.tsv"; then
+if [[ -s "$PANELDIR/work_regions.tsv" ]] && ! same_lines "$REGION" "$PANELDIR/work_regions.tsv"; then
   log "The setup file names different populations from this panel, so it needs rebuilding"
   REBUILD=1
 fi

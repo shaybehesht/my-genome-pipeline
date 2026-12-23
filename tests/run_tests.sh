@@ -816,6 +816,32 @@ else
   fail "genotype source: none='$NONE' full='$FULL' cut-off=$CUT"
 fi
 
+# Two terminals can sort one list differently. Step 8 once took that for a
+# changed setup and tried to download a panel it already had.
+printf 'group\tIreland_N\ngroup\tIreland_EN\ngroup\tIreland_EN_MN\n' > "$TMP/l1"
+printf 'group\tIreland_EN_MN\ngroup\tIreland_EN\ngroup\tIreland_N\n' > "$TMP/l2"
+{ cat "$TMP/l1"; printf 'group\tIreland_BA\n'; } > "$TMP/l3"
+if bash -c 'source scripts/lib/files.sh; same_lines "$1" "$2" && ! same_lines "$1" "$3"' _ "$TMP/l1" "$TMP/l2" "$TMP/l3"; then
+  pass "a population list in another order is not a change; an added one is"
+else
+  fail "population lists are compared by order"
+fi
+
+# Plain gzip cannot be indexed, and step 11 has to jump between chromosomes.
+# It once failed on such a file although step 1 had made a usable copy.
+PG="$TMP/plain"; mkdir -p "$PG"
+gzip -dc tests/data/test_genome.vcf.gz | gzip > "$PG/g.vcf.gz"
+pick() { bash -c 'log() { echo "$@"; }; source scripts/lib/files.sh; indexed_vcf "$@"' _ "$PG/g.vcf.gz" "$PG/step1.vcf.gz" "$PG/new.vcf.gz" 2>>"$TMP/plain.log"; }
+P1=$(pick)
+cp "$PG/new.vcf.gz" "$PG/step1.vcf.gz"; bcftools index -t "$PG/step1.vcf.gz"; P2=$(pick)
+N0=$(gzip -dc "$PG/g.vcf.gz" | grep -vc '^#'); N1=$(bcftools view -H "$P1" | wc -l | tr -d ' ')
+touch -t 200001010000 "$PG/step1.vcf.gz" "$PG/new.vcf.gz"; rm "$PG/new.vcf.gz.tbi"; P3=$(pick)
+if [[ $P1 == "$PG/new.vcf.gz" && $N0 == "$N1" && $P2 == "$PG/step1.vcf.gz" && $P3 == "$PG/new.vcf.gz" ]]; then
+  pass "a plain gzip VCF gets an indexed copy, step 1's is reused, an outdated one is not"
+else
+  fail "plain gzip VCF: first='$P1' ($N1 of $N0 records) reuse='$P2' outdated='$P3'"
+fi
+
 # A package missing from environment.yml only shows up on someone else's
 # machine, so compare it with what the scripts actually import.
 if "$PYTHON" -I - "$REPO_DIR" >"$TMP/env.log" 2>&1 <<'EOF'
