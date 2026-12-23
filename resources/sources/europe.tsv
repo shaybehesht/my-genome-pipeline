@@ -1,0 +1,57 @@
+# Ancient source populations for deep-ancestry estimation: Europe.
+#
+# Used by step 5 with -p europe. Present-day Europeans descend mostly from three
+# groups: Neolithic farmers who came from Anatolia, the hunter-gatherers already
+# in Europe, and Bronze Age steppe herders (Haak et al. 2015, Lazaridis et al.
+# 2014). The eastern and Caucasus hunter-gatherers are the two halves of the
+# steppe herders, and catch what Yamnaya alone does not.
+#
+# Why Europe needs its own list: west_eurasia_full holds Iron Age and Bronze Age
+# groups from Iran, Central Asia and Pakistan. Those are mixtures of farmers and
+# steppe herders too, so in a European they take a share that means nothing.
+# Measured on 14 public genomes (1000 Genomes and HGDP):
+#
+#                      share given to Iran, Central      outgroups
+#                      Asia and Pakistan groups
+#                      west_eurasia_full   this list     this list
+#   British (2)        12, 14%             none          4, 2%
+#   Orcadian (2)       18, 14%             none          3, 2%
+#   French (2)         17, 19%             none          2, 3%
+#   Sardinian (2)      20, 19%             none          3, 5%
+#   Tuscan (2)         26, 27%             none          4, 5%
+#   Finnish (2)        14, 14%             none          10, 8%
+#   Russian (2)        18, 21%             none          10, 11%
+#
+# This list also keeps 49,000 variants instead of 20,500, so its intervals are
+# narrower. Finns and Russians have Siberian ancestry that no source here
+# covers; it goes to the outgroups, and the report then says the fit is poor.
+#
+# Neolithic, Bronze Age and medieval Irish are not sources here. Each was already
+# a mixture of the groups below, so adding one would only split the same signal.
+# They are tested in step 8 instead (resources/qpadm/europe.tsv).
+#
+#match	value	category	label	locality
+
+# -- Neolithic farmers --------------------------------------------------------
+group	Turkey_N	Neolithic_farmer	Anatolia_Neolithic	-
+
+# -- Hunter-gatherers ---------------------------------------------------------
+group	Serbia_IronGates_Mesolithic	Hunter_gatherer	Europe_HG	-
+group	Luxembourg_Loschbour_Mesolithic	Hunter_gatherer	Europe_HG	-
+group	Russia_Samara_Eneolithic_Ekaterinovka	Hunter_gatherer	Steppe_HG	-
+group	Russia_Samara_Eneolithic_Syezzheye	Hunter_gatherer	Steppe_HG	-
+group	Russia_Karelia_Mesolithic	Hunter_gatherer	Steppe_HG	-
+group	Georgia_KotiasKlde_Mesolithic	Hunter_gatherer	Caucasus_HG	-
+group	Georgia_Satsurblia_LateUP	Hunter_gatherer	Caucasus_HG	-
+group	Georgia_KotiasKlde_UP	Hunter_gatherer	Caucasus_HG	-
+
+# -- Bronze Age steppe herders ------------------------------------------------
+group	Russia_Samara_EBA_Yamnaya	Steppe	Steppe_Yamnaya	-
+group	Russia_Rostov_EBA_Yamnaya	Steppe	Steppe_Yamnaya	-
+group	Russia_Rostov_EBA_Don_Yamnaya	Steppe	Steppe_Yamnaya	-
+group	Russia_Orenburg_EBA_Yamnaya	Steppe	Steppe_Yamnaya	-
+group	Russia_Kalmykia_EBA_Yamnaya	Steppe	Steppe_Yamnaya	-
+
+# -- Outgroups ----------------------------------------------------------------
+group	Han	Outgroup	East_Asia_Han	-
+group	Yoruba	Outgroup	Africa_Yoruba	-

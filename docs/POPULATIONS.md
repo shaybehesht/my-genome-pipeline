@@ -318,8 +318,9 @@ Step 8 uses 77 of the 104 as three qpAdm sources:
 The other 27: 13 are marked Questionable or Critical by the AADR's curators,
 including both Mesolithic genomes; 10 Neolithic ones fall past the limit of 40
 per source; and the 4 Vikings are too few to tell apart from medieval Irish.
-Step 5 uses none, because medieval Irish people were already a mixture of the
-sources in its list.
+Step 5 uses none, because ancient Irish people were already mixtures of the
+sources in its list (`resources/sources/europe.tsv`: Anatolian farmers, three
+hunter-gatherer groups and Yamnaya steppe herders).
 
 **A fit does not mean Irish.** These models were run on 22 public genomes, none
 of them Irish because no open present-day Irish genomes exist. p above 0.05

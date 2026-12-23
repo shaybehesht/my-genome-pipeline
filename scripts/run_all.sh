@@ -104,6 +104,7 @@ rule() { printf '%s\n' "--------------------------------------------------------
 
 CONF="resources/profiles/${PROFILE}.conf"
 [[ -f $CONF ]] || die "no profile '$PROFILE'. Available: $(ls resources/profiles/ | sed 's/\.conf//' | tr '\n' ' ')"
+SOURCES="west_eurasia_full"
 # shellcheck disable=SC1090
 source "$CONF"
 
@@ -161,7 +162,7 @@ step_command() {
     3)  echo "bash scripts/03_ancestry.sh -i '$INPUT' -n '$NAME' ${SAMPLE:+-s '$SAMPLE'}" ;;
     4)  echo "bash scripts/04_prepare_regional.sh -r '$REGION_FILE' -d reference/aadr_${PROFILE} -t $THREADS" ;;
     4b) echo "bash scripts/03_ancestry.sh -i '$INPUT' -n '$NAME' ${SAMPLE:+-s '$SAMPLE'} -r reference/aadr_${PROFILE}/prepared -o '$RESULTS/04_regional'" ;;
-    5)  echo "bash scripts/05_deep_ancestry.sh -i '$INPUT' -n '$NAME' ${SAMPLE:+-s '$SAMPLE'} -r reference/aadr_${PROFILE}/prepared" ;;
+    5)  echo "bash scripts/05_deep_ancestry.sh -i '$INPUT' -n '$NAME' ${SAMPLE:+-s '$SAMPLE'} -r reference/aadr_${PROFILE}/prepared -S '$SOURCES'" ;;
     7)  echo "bash scripts/07_countries.sh -n '$NAME' -i '$INPUT' ${SAMPLE:+-s '$SAMPLE'} -t $THREADS" ;;
     7b) echo "bash scripts/07_countries.sh -n '$NAME' -r reference/aadr_${PROFILE}/prepared -c '$RESULTS/04_regional/work/calls_at_reference_sites.tsv' -o '$RESULTS/07_countries_regional'" ;;
     8)  echo "bash scripts/08_qpadm.sh -i '$INPUT' -n '$NAME' -m '$QPADM_FILE' ${SAMPLE:+-s '$SAMPLE'}" ;;
@@ -199,12 +200,20 @@ echo "  name     $NAME" >&2
 echo "  report   $OWNER" >&2
 echo "  profile  $PROFILE -- ${DESCRIPTION:-}" >&2
 rule
+# Step 5 done with another profile's ancient sources is not done for this one.
+# Results from before the list was recorded were made with west_eurasia_full.
+other_sources() {
+  [[ $1 == 5 && -s "$RESULTS/05_deep_ancestry/summary.txt" ]] || return 1
+  local used=west_eurasia_full
+  [[ -s "$RESULTS/05_deep_ancestry/source_list.txt" ]] && used=$(cat "$RESULTS/05_deep_ancestry/source_list.txt")
+  [[ $used != "$SOURCES" ]]
+}
 PLANNED=(); SKIPPED=()
 for s in $STEPS; do
   out=$(step_outputs "$s")
   # The maps draw on the steps before them and take seconds, so they are
   # redrawn whenever one of those runs again.
-  if [[ $FORCE -eq 0 && -s $out && ! ( $s == 12 && ${#PLANNED[@]} -gt 0 ) ]]; then
+  if [[ $FORCE -eq 0 && -s $out ]] && ! other_sources "$s" && [[ ! ( $s == 12 && ${#PLANNED[@]} -gt 0 ) ]]; then
     SKIPPED+=("$s")
     printf '  [skip] step %-3s %s\n' "$s" "$(step_label "$s")" >&2
   else

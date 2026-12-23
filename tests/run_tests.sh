@@ -13,7 +13,8 @@
 # 4. Step 4's AADR reader on a made-up AADR release: selection rules, hg19 to
 #    GRCh38 liftover, allele coding and every genotype.
 #
-# Nothing is written inside the repo; everything goes to a temporary folder.
+# Everything goes to a temporary folder, except one empty results/zz_selftest_*
+# folder that Test 13 makes and removes again.
 
 set -uo pipefail
 
@@ -841,6 +842,24 @@ if [[ $P1 == "$PG/new.vcf.gz" && $N0 == "$N1" && $P2 == "$PG/step1.vcf.gz" && $P
 else
   fail "plain gzip VCF: first='$P1' ($N1 of $N0 records) reuse='$P2' outdated='$P3'"
 fi
+
+# Step 5 once used the West Asian source list for every profile, which gave
+# Europeans a share of Iranian and Central Asian ancestry.
+bad=""
+for p in iran europe; do
+  src=$(bash -c 'source "resources/profiles/$1.conf"; echo "${SOURCES:-}"' _ $p)
+  [[ -n $src && -s resources/sources/$src.tsv ]] || bad="$bad $p"
+  awk -F'\t' '/^#/ || NF == 0 {next} NF != 5 || $1 != "group" {exit 1}' "resources/sources/$src.tsv" || bad="$bad $p-format"
+done
+grep -E '^group' resources/sources/europe.tsv | grep -qE 'Iran|Pakistan|Turkmenistan|Uzbekistan' && bad="$bad europe-has-asian-sources"
+[[ -z $bad ]] && pass "each regional profile has its own ancient source list" || fail "ancient source lists:$bad"
+RN="zz_selftest_$$"; mkdir -p "results/$RN/05_deep_ancestry"; echo x > "results/$RN/05_deep_ancestry/summary.txt"
+plan5() { bash scripts/run_all.sh -i tests/data/test_genome.vcf.gz -o T -n "$RN" -p "$1" -d 2>&1 | awk '/step 5 / {gsub(/[][]/, " "); print $1; exit}'; }
+OLD_I=$(plan5 iran); OLD_E=$(plan5 europe); echo europe > "results/$RN/05_deep_ancestry/source_list.txt"; NEW_E=$(plan5 europe)
+rm -r "results/$RN"
+[[ $OLD_I == skip && $OLD_E == run && $NEW_E == skip ]] \
+  && pass "step 5 is redone when the profile's source list changes, and only then" \
+  || fail "step 5 plan: iran=$OLD_I europe=$OLD_E europe-again=$NEW_E"
 
 # A package missing from environment.yml only shows up on someone else's
 # machine, so compare it with what the scripts actually import.

@@ -165,6 +165,10 @@ bcftools query -s "$SAMPLE" -T "$OUTDIR/work/sites.tsv" \
   > "$OUTDIR/work/calls.tsv"
 log "  $(wc -l < "$OUTDIR/work/calls.tsv" | tr -d ' ') records read"
 
+# The report has to describe the same sources, and run_all.sh redoes this step
+# when the profile asks for another list.
+printf '%s\n' "$SRC_NAME" > "$OUTDIR/source_list.txt"
+
 log "Estimating deep ancestry"
 "$PYTHON" -I "$SCRIPT_DIR/lib/deep_ancestry.py" \
   --ref "$REF" --sources "$PANELDIR/prepared" --calls "$OUTDIR/work/calls.tsv" \

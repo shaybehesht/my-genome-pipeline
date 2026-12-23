@@ -652,7 +652,7 @@ bash scripts/05_deep_ancestry.sh -i /path/to/my_genome.vcf.gz \
 | `-n NAME` | Name for the output folder | file name without `.vcf.gz` |
 | `-s ID` | Sample, if the VCF has several | the first sample |
 | `-r DIR` | Present-day panel from step 4 | the only `reference/aadr_*/prepared` found |
-| `-S NAME` | Source list: `west_eurasia_full`, `west_eurasia_core`, or a path to your own | `west_eurasia_full` |
+| `-S NAME` | Source list: `west_eurasia_full`, `west_eurasia_core`, `europe`, or a path to your own. `run_all.sh -p europe` uses `europe` | `west_eurasia_full` |
 | `-d DIR` | Where to build the ancient panel | `reference/aadr_sources_NAME` |
 | `-o DIR` | Output folder | `results/NAME/05_deep_ancestry` |
 | `-b N` | Bootstrap replicates | 100 |

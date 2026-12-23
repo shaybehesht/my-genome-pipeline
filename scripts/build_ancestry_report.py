@@ -515,7 +515,11 @@ def main():
     local = build_local(j("11_local_ancestry"), lp) if os.path.isdir(j("11_local_ancestry")) else None
     if local is None and not os.path.isdir(j("11_local_ancestry")):
         inventory(11, "RFMix local ancestry", j("11_local_ancestry"), False)
-    mixture = build_mixture(j("05_deep_ancestry"), first_existing("aadr_sources_west_eurasia_full", "aadr_sources_full"), anno, version)
+    # Step 5 records which source list it used; older results all used this one.
+    used = j("05_deep_ancestry/source_list.txt")
+    sources = open(used, encoding="utf-8").read().strip() if os.path.exists(used) else "west_eurasia_full"
+    panels = [f"aadr_sources_{sources}"] + (["aadr_sources_full"] if sources == "west_eurasia_full" else [])
+    mixture = build_mixture(j("05_deep_ancestry"), first_existing(*panels), anno, version)
     qpadm = build_qpadm(j("08_qpadm"), ref(qpadm_panel), qpadm_cfg, anno, version)
     archaic = build_archaic(j("09_archaic"))
 
