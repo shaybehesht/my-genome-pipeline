@@ -341,6 +341,11 @@ means the model fits:
 - **Irish farmers + steppe** is not evidence of Irish ancestry. It fits
   Sardinians, because Neolithic farmers across Europe were closely related.
 
+The report shows these three under "Ancient Ireland" on its Ancient tab. It gives
+no "percent Irish" and no closeness score. A score was tried (shared drift with
+the 34 medieval Irish, against 857 present-day people) and dropped: it put a
+French genome closer than both Orcadians.
+
 ### Irish reference resources beyond the AADR
 
 There is no openly redistributable present-day Irish panel, so this pipeline

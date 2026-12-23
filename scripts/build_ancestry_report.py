@@ -390,6 +390,22 @@ def build_mixture(folder, panel_dir, anno, version):
             "bootstrap": run.get("bootstrap"), "dataset": version, "source": rel(path)}
 
 
+def read_highlight(cfg, found):
+    """Tests that get a section of their own, or None. See resources/report/highlights/."""
+    path = os.path.join(REPO, "resources/report/highlights", os.path.basename(cfg))
+    if not os.path.exists(path):
+        return None
+    h = {"tests": []}
+    with open(path, encoding="utf-8") as fh:
+        for l in fh:
+            f = l.rstrip("\n").split("\t")
+            if f[0] == "test" and f[1] in found:
+                h["tests"].append(dict(zip(("id", "name", "people", "yes", "border", "no"), f[1:])))
+            elif len(f) == 2 and not l.startswith("#"):
+                h[f[0]] = f[1]
+    return h if h["tests"] else None
+
+
 def build_qpadm(folder, panel_dir, cfg, anno, version):
     models, weights = tsv(os.path.join(folder, "models.tsv")), tsv(os.path.join(folder, "weights.tsv"))
     inventory(8, "qpAdm models", os.path.join(folder, "models.tsv"), bool(models and weights))
@@ -442,7 +458,7 @@ def build_qpadm(folder, panel_dir, cfg, anno, version):
         g = group_block(rows, anno)
         d = defs.get((side, lab))
         meta[lab] = {"n": len(rows), "groups": [{"name": x["name"], "bp": x["bp"][1], "n": x["n"]} for x in g], "note": d[4] if d and len(d) > 4 else ""}
-    return {"models": out, "populations": meta, "snps": None if snps == "unknown" else snps, "software": soft.group(1) if soft else None,
+    return {"models": out, "highlight": read_highlight(cfg, {m["id"] for m in out}), "populations": meta, "snps": None if snps == "unknown" else snps, "software": soft.group(1) if soft else None,
             "dataset": version, "source": rel(os.path.join(folder, "models.tsv")), "weights_source": rel(os.path.join(folder, "weights.tsv"))}
 
 
@@ -561,6 +577,10 @@ def main():
         if k not in tpl:
             sys.exit(f"ERROR: {k} not found in the template")
         tpl = tpl.replace(k, v)
+    if qpadm and qpadm["highlight"]:
+        script = open(os.path.join(REPO, "resources/report/highlight.js"), encoding="utf-8").read()
+        head, end, tail = tpl.rpartition("</body>")
+        tpl = f"{head}<script>\n{script}</script>\n{end}{tail}"
     with open(html, "w", encoding="utf-8") as fh:
         fh.write(tpl)
 

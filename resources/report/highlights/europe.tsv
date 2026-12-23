@@ -1,0 +1,18 @@
+# Results the report shows in a section of their own, for resources/qpadm/europe.tsv.
+#
+# The same tests are in the report's "Model quality" table, where they are easy
+# to miss. Delete this file and the section goes away.
+#
+# title, intro    heading and text of the section on the Ancient tab
+# global_note     note at the top of the Global tab; global_link is its button
+# test            model, name, people, then what to say when the model fits
+#                 (p at least 0.05), is borderline (0.01 to 0.05), or does not
+#                 fit. The counts are from docs/POPULATIONS.md: 22 public genomes.
+#
+title	Ancient Ireland
+intro	Three tests against 77 ancient Irish people. Each asks whether a genome could be made entirely from the group named. There is no percentage, because these tests give a yes or a no.
+global_note	Irish cannot appear on this tab: neither reference panel includes any present-day Irish people. The nearest groups they have are British, Orcadian, Scottish and Icelandic.
+global_link	See the ancient Irish results
+test	1way_irish_medieval	Medieval Ireland	34 people, about 1,000 years ago	This genome could descend entirely from people like the medieval Irish. That points to north-west Europe. It cannot separate Irish from British: 5 of 10 British genomes tested fit too.	Close to the cut-off. 4 of 10 British genomes tested landed here, and none of the 10 from France, Italy, Finland or Russia did.	Medieval Irish people alone cannot explain this genome. All 10 genomes tested from France, Italy, Finland and Russia gave this result, and 1 of 10 British ones.
+test	1way_irish_bronze_age	Bronze Age Ireland	3 people, about 3,900 to 3,600 years ago	Unusual: only 1 of 10 British and 1 of 2 Orcadian genomes tested fit. It rests on just 3 ancient people, so read it lightly.	Close to the cut-off, as 2 of 10 British genomes were. It rests on just 3 ancient people, so read it lightly.	Expected: 17 of 22 genomes tested gave this result, 7 of the 10 British ones included. Not evidence against Irish ancestry.
+test	2way_irish_farmer_steppe	Irish Stone Age farmers plus steppe herders	40 farmers, about 5,700 to 4,500 years ago	Common across Europe, Sardinia included, because Stone Age farmers everywhere in Europe were closely related. Not a sign of Irish ancestry.	Close to the cut-off, as 2 of 10 British genomes were. Not evidence for or against Irish ancestry.	Not evidence against Irish ancestry: 2 of 10 British genomes gave this result too.

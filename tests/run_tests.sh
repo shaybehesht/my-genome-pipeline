@@ -861,6 +861,28 @@ rm -r "results/$RN"
   && pass "step 5 is redone when the profile's source list changes, and only then" \
   || fail "step 5 plan: iran=$OLD_I europe=$OLD_E europe-again=$NEW_E"
 
+# A highlighted test the setup does not define would never show in the report.
+if "$PYTHON" -I - "$REPO_DIR" >"$TMP/hl.log" 2>&1 <<'EOF'
+import glob, os, sys
+repo = sys.argv[1]
+sys.path.insert(0, repo + "/scripts")
+from build_ancestry_report import read_highlight
+for path in glob.glob(repo + "/resources/report/highlights/*.tsv"):
+    cfg = os.path.join(repo, "resources/qpadm", os.path.basename(path))
+    models = {l.split("\t")[1] for l in open(cfg, encoding="utf-8") if l.startswith("model\t")}
+    named = {l.split("\t")[1] for l in open(path, encoding="utf-8") if l.startswith("test\t")}
+    h = read_highlight(cfg, models)
+    if named - models or len(h["tests"]) != len(named) or not all(len(t) == 6 and all(t.values()) for t in h["tests"]):
+        sys.exit(f"{os.path.basename(path)}: undefined {sorted(named - models)} or incomplete tests")
+    if not {"title", "intro", "global_note", "global_link"} <= set(h) or read_highlight(cfg, set()) is not None:
+        sys.exit(f"{os.path.basename(path)}: missing text, or shown without results")
+EOF
+then
+  pass "highlighted report sections name real models and have all their text"
+else
+  fail "highlights: $(tail -1 "$TMP/hl.log")"
+fi
+
 # A package missing from environment.yml only shows up on someone else's
 # machine, so compare it with what the scripts actually import.
 if "$PYTHON" -I - "$REPO_DIR" >"$TMP/env.log" 2>&1 <<'EOF'
