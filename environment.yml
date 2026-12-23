@@ -23,6 +23,7 @@ dependencies:
   - numpy                 # aadr_build, ancestry_report, country_ancestry
   - pandas                # ancestry, combined_report, ancestry_report
   - matplotlib-base       # every plot in the report
+  - scikit-learn          # the population classifier in step 3
   - scipy                 # build_terrain_assets
   - pillow                # build_terrain_assets
 

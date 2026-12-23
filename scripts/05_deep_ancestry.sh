@@ -110,7 +110,7 @@ log "AADR metadata: $META"
 if [[ -s $PANELDIR/raw/ref.bed && $FORCE -eq 0 ]]; then
   log "Reusing the ancient panel in $PANELDIR/raw (-F rebuilds it)"
 else
-  GENO_ARG="$DV/$GENO_ID"
+  GENO_ARG=$(aadr_geno_source "$META") || die "the local AADR genotype file is not usable"
   if [[ -n $LOCAL_GENO ]]; then
     [[ -f $LOCAL_GENO ]] || die "file not found: $LOCAL_GENO"
     GENO_ARG=$LOCAL_GENO

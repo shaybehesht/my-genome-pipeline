@@ -119,8 +119,10 @@ step_outputs() {
     2)  echo "reference/hgdp1kgp/prepared/labels.tsv" ;;
     3)  echo "$RESULTS/03_ancestry/ancestry_proportions.tsv" ;;
     4)  echo "reference/aadr_${PROFILE}/prepared/selection.tsv" ;;
+    4b) echo "$RESULTS/04_regional/ancestry_proportions.tsv" ;;
     5)  echo "$RESULTS/05_deep_ancestry/summary.txt" ;;
     7)  echo "$RESULTS/07_countries/by_country.tsv" ;;
+    7b) echo "$RESULTS/07_countries_regional/by_country.tsv" ;;
     8)  echo "$RESULTS/08_qpadm/models.tsv" ;;
     9)  echo "$RESULTS/09_archaic/summary.txt" ;;
     10) echo "reference/local_ancestry/chr22.phased.bcf" ;;
@@ -135,8 +137,10 @@ step_label() {
     2)  echo "build the global reference panel (slow, downloads)" ;;
     3)  echo "global ancestry and PCA" ;;
     4)  echo "build the regional panel (slow, downloads)" ;;
-    5)  echo "regional / deep ancestry" ;;
+    4b) echo "regional ancestry: you against that panel" ;;
+    5)  echo "deep (ancient) ancestry" ;;
     7)  echo "country-level fits" ;;
+    7b) echo "country-level fits, regional panel" ;;
     8)  echo "qpAdm ancient ancestry" ;;
     9)  echo "Neanderthal ancestry" ;;
     10) echo "phase the local-ancestry reference (SLOWEST, ~10 h)" ;;
@@ -154,8 +158,10 @@ step_command() {
     2)  echo "bash scripts/02_prepare_reference.sh" ;;
     3)  echo "bash scripts/03_ancestry.sh -i '$INPUT' -n '$NAME' ${SAMPLE:+-s '$SAMPLE'}" ;;
     4)  echo "bash scripts/04_prepare_regional.sh -r '$REGION_FILE' -d reference/aadr_${PROFILE} -t $THREADS" ;;
+    4b) echo "bash scripts/03_ancestry.sh -i '$INPUT' -n '$NAME' ${SAMPLE:+-s '$SAMPLE'} -r reference/aadr_${PROFILE}/prepared -o '$RESULTS/04_regional'" ;;
     5)  echo "bash scripts/05_deep_ancestry.sh -i '$INPUT' -n '$NAME' ${SAMPLE:+-s '$SAMPLE'} -r reference/aadr_${PROFILE}/prepared" ;;
     7)  echo "bash scripts/07_countries.sh -n '$NAME' -i '$INPUT' ${SAMPLE:+-s '$SAMPLE'} -t $THREADS" ;;
+    7b) echo "bash scripts/07_countries.sh -n '$NAME' -r reference/aadr_${PROFILE}/prepared -c '$RESULTS/04_regional/work/calls_at_reference_sites.tsv' -o '$RESULTS/07_countries_regional'" ;;
     8)  echo "bash scripts/08_qpadm.sh -i '$INPUT' -n '$NAME' -m '$QPADM_FILE' ${SAMPLE:+-s '$SAMPLE'}" ;;
     9)  echo "bash scripts/09_archaic.sh -i '$INPUT' -n '$NAME' ${SAMPLE:+-s '$SAMPLE'}" ;;
     10) echo "bash scripts/10_prepare_local_ref.sh -g '${RFMIX_GROUPS}' -t $THREADS" ;;
@@ -172,8 +178,10 @@ if [[ -n $REGION_NAME ]]; then
       2)  echo "reference/hgdp1kgp/prepared/labels.tsv" ;;
       3)  echo "$RESULTS/03_ancestry/ancestry_proportions.tsv" ;;
       4)  echo "reference/aadr_${PROFILE}/prepared/selection.tsv" ;;
+    4b) echo "$RESULTS/04_regional/ancestry_proportions.tsv" ;;
       5)  echo "$RESULTS/05_deep_ancestry/summary.txt" ;;
       7)  echo "$RESULTS/07_countries/by_country.tsv" ;;
+    7b) echo "$RESULTS/07_countries_regional/by_country.tsv" ;;
       8)  echo "$RESULTS/08_qpadm/models.tsv" ;;
       9)  echo "$RESULTS/09_archaic/summary.txt" ;;
       10) echo "reference/local_ancestry/chr22.phased.bcf" ;;
@@ -232,8 +240,9 @@ step_tools() {
     2)  echo "plink2 bcftools" ;;
     3)  echo "plink2 bcftools" ;;
     4)  echo "plink2" ;;
+    4b) echo "bcftools" ;;
     5)  echo "plink2 bcftools" ;;
-    7)  echo "bcftools" ;;
+    7|7b) echo "bcftools" ;;
     8)  echo "plink2 bcftools Rscript" ;;
     9)  echo "plink2 bcftools Rscript" ;;
     10) echo "plink2 bcftools SHAPEIT5_phase_common" ;;
@@ -285,7 +294,7 @@ if [[ $DRYRUN -eq 1 ]]; then
   echo >&2
   echo "Dry run. The commands that would run:" >&2
   for s in "${PLANNED[@]:-}"; do [[ -n $s ]] && echo "  $(step_command "$s")" >&2; done
-  echo "  python3 scripts/build_ancestry_report.py --name '$NAME' --owner '$OWNER'" >&2
+  echo "  python3 scripts/build_ancestry_report.py --name '$NAME' --owner '$OWNER' --profile '$PROFILE'" >&2
   exit 0
 fi
 
@@ -312,7 +321,7 @@ done
 # run shows as "Analysis pending" rather than being guessed at.
 rule
 log "building the report"
-if python3 scripts/build_ancestry_report.py --name "$NAME" --owner "$OWNER"; then
+if python3 scripts/build_ancestry_report.py --name "$NAME" --owner "$OWNER" --profile "$PROFILE"; then
   log "report written"
 else
   log "report build FAILED"

@@ -65,6 +65,9 @@ bash scripts/run_all.sh -i YOUR.vcf.gz -o "Your Name" -p iran     # all 12 steps
 bash scripts/run_all.sh -i YOUR.vcf.gz -o "Your Name" -p europe   # all 12 steps
 ```
 
+With a profile, steps 3 and 7 run twice: once against the global panel and
+once against the regional one, listed in the plan as 4b and 7b.
+
 | Profile | Steps it runs | Adds |
 |---|---|---|
 | `global` | 1, 2, 3, 7, 9, 10, 11, 12 | nothing region-specific |
@@ -116,6 +119,11 @@ the nearest local group.
 | Baltic_Finnic | 3 | 39 | Finnish, Estonian, Lithuanian |
 | Central_Europe | 3 | 34 | Hungarian, Czech, Polish |
 | Scandinavia | 3 | 29 | Icelandic, Norwegian, Saami |
+
+The two tables count everyone the AADR has. The panel you build is smaller: it
+keeps one copy of each person, at most 40 people per population and at least
+4, which leaves 1,866 people in 124 populations for `iran` and 859 in 49 for
+`europe`.
 
 **Which source each population comes from** — every one of these, with how
 many individuals carry it and the paper that first published the data — is in
@@ -943,6 +951,12 @@ source at once; using two different East Asian populations avoids the clash,
 and the model that uses Ami drops Han and Atayal from its outgroups because
 they are cladal with it.
 
+Two options in a model's fourth column change the outgroups for that model
+only. `drop_right:A,B` leaves some out, as above. `add_right:A,B` also uses
+some of the sources as outgroups, which is allowed when that model does not
+use them as sources; a one-source model needs it, because the standard
+outgroups are too distant to tell neighbouring populations apart.
+
 ### How it was checked
 
 On a genome simulated as 50% Iran_N, 20% Anatolia_N, 30% Steppe:
@@ -1274,7 +1288,8 @@ the nearest-population ranking stays reliable.
 | `under 10% of reference sites were found` | Check that the VCF is GRCh38 and that the right sample is used (`-s`). |
 | plink2 runs out of memory | Give it a limit: `-m 8000` (MB). |
 | `matplotlib not installed: skipped figures` | `conda activate genome-pipeline`; the tables and `summary.txt` are still written. |
-| Step 4: `HTTP Error 403` | Harvard Dataverse refuses some clients. The scripts send their own user agent; if a proxy strips it, download the `.geno` file by hand and pass it with `-G`. |
+| `Harvard Dataverse ... is down` | The site that hosts the AADR has outages; [its status page](https://support.dataverse.harvard.edu/status) says when it is back. Run the same command again then, and finished steps are skipped. If you already have the whole 4 GB `v66.p1_HO.aadr.patch.PUB.geno`, put it in `reference/aadr_common/` and every step reads it instead. Its MD5 should be `9f9f0629f803835985bc38856e989995`. |
+| Step 4: `HTTP Error 403` | Harvard Dataverse refuses some clients. The scripts send their own user agent; if a proxy strips it, download the `.geno` file by hand and put it in `reference/aadr_common/`. |
 | Step 4: `no region file` | Use a name from `resources/regions/` without the `.tsv`, or give a path to your own file. |
 | Step 4: `this is a SNP-major (GENO) file` | Use the `v*_HO.aadr.patch.PUB.geno` file; the non-patch releases store SNPs per record and cannot be read individual by individual. |
 | Step 4: `LD pruning kept no variants` | Loosen the filters: `-p 0.2 -f 0.005`. |

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build the standalone ancestry report from whatever steps 1-11 have written.
 
-  results/NAME/*  ->  results/ancestry/ancestry_report.json  ->  reports/*.html
+  results/NAME/*  ->  results/NAME/ancestry_report.json  ->  reports/*.html
 
 Existing results are only read. An analysis that has not been run is listed as
 missing and its section says "Analysis pending"; nothing is filled in. Values
@@ -390,7 +390,7 @@ def build_mixture(folder, panel_dir, anno, version):
             "bootstrap": run.get("bootstrap"), "dataset": version, "source": rel(path)}
 
 
-def build_qpadm(folder, panel_dir, anno, version):
+def build_qpadm(folder, panel_dir, cfg, anno, version):
     models, weights = tsv(os.path.join(folder, "models.tsv")), tsv(os.path.join(folder, "weights.tsv"))
     inventory(8, "qpAdm models", os.path.join(folder, "models.tsv"), bool(models and weights))
     if not (models and weights):
@@ -400,13 +400,16 @@ def build_qpadm(folder, panel_dir, anno, version):
     for r in sel:
         pops.setdefault((r["region"], r["label"]), []).append(r)
     defs = {}
-    cfg = os.path.join(REPO, "resources/qpadm/west_asia.tsv")
-    with open(cfg) as fh:
+    with open(cfg, encoding="utf-8") as fh:
         for l in fh:
             f = l.rstrip("\n").split("\t")
             if f[0] in ("right", "left", "model") and len(f) >= 4:
                 defs[(f[0], f[1])] = f
     rights = [k[1] for k in defs if k[0] == "right"]
+    strangers = [r["model"] for r in models if ("model", r["model"]) not in defs]
+    if strangers:
+        note("error", "qpadm-setup", f"{rel(cfg)} does not define {', '.join(strangers)}. The results came from a different "
+             "setup, so the outgroups and notes shown are wrong; rebuild with the --profile that was used.")
     about = open(os.path.join(folder, "about.txt")).read() if os.path.exists(os.path.join(folder, "about.txt")) else ""
     m = re.search(r"SNPs per pair \(mean\): (.+)", about)
     snps = m.group(1).strip() if m else "unknown"
@@ -423,8 +426,9 @@ def build_qpadm(folder, panel_dir, anno, version):
         if abs(sum(w["weight"] for w in ws) - 1) > 0.001:
             note("error", "qpadm-weights", f"{r['model']}: weights do not sum to 1")
         opt = defs.get(("model", r["model"]), [""] * 4)[3]
-        drop = opt.split(":", 1)[1].split(",") if opt.startswith("drop_right:") else []
-        rs = [x for x in rights if x not in drop]
+        named = opt.partition(":")[2].split(",")
+        drop = named if opt.startswith("drop_right:") else []
+        rs = [x for x in rights if x not in drop] + (named if opt.startswith("add_right:") else [])
         if len(rs) != int(r["n_outgroups"]):
             note("warning", "qpadm-outgroups", f"{r['model']}: {len(rs)} outgroups in the setup file, {r['n_outgroups']} in the results")
         p = num(r["p_value"])
@@ -454,19 +458,44 @@ def build_archaic(folder):
         for s in dict.fromkeys(r["statistic"] for r in rows)}}
 
 
+# ---------------------------------------------------------------- profile
+def read_profile(name):
+    """What the profile sets, read from the same file run_all.sh sources."""
+    path = os.path.join(REPO, "resources/profiles", name + ".conf")
+    if not os.path.exists(path):
+        sys.exit(f"ERROR: no profile '{name}' in resources/profiles/")
+    with open(path, encoding="utf-8") as fh:
+        return dict(re.findall(r'^([A-Z_]+)="([^"]*)"', fh.read(), re.M))
+
+
+def first_existing(*panels):
+    """The first of these reference folders that has been built."""
+    paths = [os.path.join(REPO, "reference", p) for p in panels]
+    return next((p for p in paths if os.path.isdir(p)), paths[0])
+
+
 # ---------------------------------------------------------------- main
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--name", required=True, help="folder under results/")
     ap.add_argument("--owner", required=True, help='name shown in the report, e.g. "Ada Lovelace"')
-    ap.add_argument("--json", default=os.path.join(REPO, "results/ancestry/ancestry_report.json"))
+    ap.add_argument("--profile", default="iran",
+                    help="the profile the results were made with; it decides which regional panel "
+                         "and qpAdm setup the results are read against (default: iran)")
+    ap.add_argument("--json", help="default: results/NAME/ancestry_report.json, so two people never share a file")
     ap.add_argument("--html", help="default: reports/<First>s_Genome.html")
     ap.add_argument("--template", default=os.path.join(REPO, "resources/report/template.html"))
     a = ap.parse_args()
     R = os.path.join(REPO, "results", a.name)
     if not os.path.isdir(R):
         sys.exit(f"ERROR: no results folder at {R}")
+    a.json = a.json or os.path.join(R, "ancestry_report.json")
     ref = lambda p: os.path.join(REPO, "reference", p)
+    # The global profile names no regional panel or qpAdm setup of its own. If
+    # those results exist anyway, they came from the default ones.
+    qpadm_cfg = os.path.join(REPO, read_profile(a.profile).get("QPADM_FILE") or "resources/qpadm/west_asia.tsv")
+    qpadm_panel = "aadr_qpadm_" + os.path.basename(qpadm_cfg)[:-len(".tsv")]
+    regional_panel = "aadr_iran" if a.profile == "global" else f"aadr_{a.profile}"
     j = lambda p: os.path.join(R, p)
 
     qc = keyval(j("01_explore/summary.tsv"))
@@ -475,19 +504,19 @@ def main():
         note("pass", "assembly", f"The genome is on GRCh38 ({qc.get('build_evidence', 'step 1')})")
     else:
         note("error", "assembly", f"Genome build is '{qc.get('build', 'unknown')}', expected GRCh38")
-    apath = anno_path("aadr_iran", "aadr_qpadm_west_asia", "aadr_archaic_neanderthal")
+    apath = anno_path("aadr_common", regional_panel, qpadm_panel, "aadr_archaic_neanderthal")
     anno = read_anno(apath)
     v = re.match(r"(v[\d.p]+)_(\w+?)\.", os.path.basename(apath or ""))
     version = f"AADR {v.group(1)}, Human Origins" if v else "AADR, version unknown"
     lp = local_panel()
 
     world = build_global(j("03_ancestry"), "world", "HGDP + 1000 Genomes panel", "World panel", ref("hgdp1kgp"), j("07_countries"), WORLD_NAMES, anno, lp, 3)
-    regional = build_global(j("04_regional"), "regional", "AADR regional panel", "Regional panel", ref("aadr_iran"), j("07_countries_regional"), {}, anno, lp, 4)
+    regional = build_global(j("04_regional"), "regional", "AADR regional panel", "Regional panel", ref(regional_panel), j("07_countries_regional"), {}, anno, lp, 4)
     local = build_local(j("11_local_ancestry"), lp) if os.path.isdir(j("11_local_ancestry")) else None
     if local is None and not os.path.isdir(j("11_local_ancestry")):
         inventory(11, "RFMix local ancestry", j("11_local_ancestry"), False)
-    mixture = build_mixture(j("05_deep_ancestry"), ref("aadr_sources_full"), anno, version)
-    qpadm = build_qpadm(j("08_qpadm"), ref("aadr_qpadm_west_asia"), anno, version)
+    mixture = build_mixture(j("05_deep_ancestry"), first_existing("aadr_sources_west_eurasia_full", "aadr_sources_full"), anno, version)
+    qpadm = build_qpadm(j("08_qpadm"), ref(qpadm_panel), qpadm_cfg, anno, version)
     archaic = build_archaic(j("09_archaic"))
 
     not_run = ["unsupervised ADMIXTURE across a range of K", "runs of homozygosity"]

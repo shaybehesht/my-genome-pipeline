@@ -154,37 +154,51 @@ fi
 mkdir -p "$OUTDIR/work" "$PANELDIR"
 
 # ------------------------------------------------------------ build panel
-if [[ $FORCE -eq 1 || ! -s "$PANELDIR/raw/ref.bed" ]]; then
+# The builder selects individuals from a region file. Generate one from the
+# setup file so the two can never drift apart: every population named as a
+# source or an outgroup becomes its own label.
+REGION="$OUTDIR/work/regions.tsv"
+awk -F'\t' 'BEGIN {OFS="\t"}
+  /^#/ || NF < 3 {next}
+  $1 == "right" || $1 == "left" {
+    n = split($3, g, ";")
+    for (i = 1; i <= n; i++) if (g[i] != "") print "group", g[i], $1, $2, "-"
+  }' "$MODEL" | sort -u > "$REGION"
+[[ -s $REGION ]] || die "no populations found in $MODEL"
+
+# A panel built before a population was added to the setup file does not hold
+# it, and every model naming it would be skipped. So compare, and rebuild.
+REBUILD=$FORCE
+if [[ -s "$PANELDIR/work_regions.tsv" ]] && ! cmp -s "$REGION" "$PANELDIR/work_regions.tsv"; then
+  log "The setup file names different populations from this panel, so it needs rebuilding"
+  REBUILD=1
+fi
+
+if [[ $REBUILD -eq 1 || ! -s "$PANELDIR/raw/ref.bed" ]]; then
   # The AADR metadata is shared with every other AADR step, so it comes from
   # one cache rather than a copy per panel. See scripts/lib/aadr_common.sh.
   source "$SCRIPT_DIR/lib/aadr_common.sh"
   META=$(aadr_meta_dir) || die "could not obtain the AADR metadata"
+  GENO=$(aadr_geno_source "$META") || die "the local AADR genotype file is not usable"
   CHAIN="$META/hg19ToHg38.over.chain.gz"
 
   # --max-date-bp inf is not optional here: the builder defaults to 0, which
   # keeps present-day samples only, and every ancient source would vanish
   # without a word.
-  #
-  # The builder selects individuals from a region file. Generate one from the
-  # setup file so the two can never drift apart: every population named as a
-  # source or an outgroup becomes its own label.
-  REGION="$PANELDIR/work_regions.tsv"
-  mkdir -p "$PANELDIR"
-  awk -F'\t' 'BEGIN {OFS="\t"}
-    /^#/ || NF < 3 {next}
-    $1 == "right" || $1 == "left" {
-      n = split($3, g, ";")
-      for (i = 1; i <= n; i++) if (g[i] != "") print "group", g[i], $1, $2, "-"
-    }' "$MODEL" | sort -u > "$REGION"
-  [[ -s $REGION ]] || die "no populations found in $MODEL"
   log "Building the qpAdm panel: $(wc -l < "$REGION" | tr -d ' ') AADR groups"
 
   "$PYTHON" -I "$SCRIPT_DIR/lib/aadr_build.py" \
     --anno "$META/$ANNO_NAME" --ind "$META/$IND_NAME" \
-    --snp "$META/$SNP_NAME" --geno "$DV/$GENO_ID" \
+    --snp "$META/$SNP_NAME" --geno "$GENO" \
     --region-file "$REGION" --chain "$CHAIN" \
     --max-date-bp inf --max-per-population "$MAXPOP" --min-per-population 1 \
-    --out "$PANELDIR/raw"
+    --out "$PANELDIR/raw.new"
+  # Swapped in only once it is complete, so a failed download leaves the old
+  # panel as it was instead of half of each.
+  [[ -s "$PANELDIR/raw.new/ref.bed" ]] || die "panel build produced no ref.bed"
+  rm -rf "$PANELDIR/raw"
+  mv "$PANELDIR/raw.new" "$PANELDIR/raw"
+  cp "$REGION" "$PANELDIR/work_regions.tsv"
 else
   log "Reusing the panel in $PANELDIR (-F rebuilds it)"
 fi

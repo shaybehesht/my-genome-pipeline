@@ -61,13 +61,14 @@ def read_model(path):
             elif kind == "left":
                 lefts[name] = [g for g in value.split(";") if g]
             elif kind == "model":
-                drop = []
-                if opts.startswith("drop_right:"):
-                    drop = [x.strip() for x in opts.split(":", 1)[1].split(",") if x.strip()]
+                named = [x.strip() for x in opts.partition(":")[2].split(",") if x.strip()]
+                drop = named if opts.startswith("drop_right:") else []
+                add = named if opts.startswith("add_right:") else []
                 models.append({
                     "name": name,
                     "left": [x for x in value.split(";") if x],
                     "drop_right": drop,
+                    "add_right": add,
                     "note": note,
                 })
     return rights, lefts, models
@@ -208,7 +209,7 @@ def main():
     pd.DataFrame([{
         "model": m["name"],
         "left": ";".join(m["left"]),
-        "right": ";".join(r for r in rights if r not in m["drop_right"]),
+        "right": ";".join([r for r in rights if r not in m["drop_right"]] + m["add_right"]),
         "dropped_right": ";".join(m["drop_right"]),
         "note": m["note"],
     } for m in models]).to_csv(a.out + ".models.tsv", sep="\t", index=False)

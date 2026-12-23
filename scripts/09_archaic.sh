@@ -119,6 +119,7 @@ if [[ $FORCE -eq 1 || ! -s "$PANELDIR/raw/ref.bed" ]]; then
   # one cache rather than a copy per panel. See scripts/lib/aadr_common.sh.
   source "$SCRIPT_DIR/lib/aadr_common.sh"
   META=$(aadr_meta_dir) || die "could not obtain the AADR metadata"
+  GENO=$(aadr_geno_source "$META") || die "the local AADR genotype file is not usable"
   CHAIN="$META/hg19ToHg38.over.chain.gz"
 
   # Both "pop" and "test" rows name populations the dataset needs.
@@ -138,7 +139,7 @@ if [[ $FORCE -eq 1 || ! -s "$PANELDIR/raw/ref.bed" ]]; then
   # the step has nothing to measure against.
   "$PYTHON" -I "$SCRIPT_DIR/lib/aadr_build.py" \
     --anno "$META/$ANNO_NAME" --ind "$META/$IND_NAME" \
-    --snp "$META/$SNP_NAME" --geno "$DV/$GENO_ID" \
+    --snp "$META/$SNP_NAME" --geno "$GENO" \
     --region-file "$REGION" --chain "$CHAIN" \
     --max-date-bp inf --max-per-population "$MAXPOP" --min-per-population 1 \
     --out "$PANELDIR/raw"

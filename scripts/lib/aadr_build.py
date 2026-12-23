@@ -320,6 +320,12 @@ class GenoSource:
                 last = f"got {len(data)} bytes, wanted {length}"
             except (urllib.error.URLError, OSError, TimeoutError) as exc:
                 last = str(exc)
+                # During an outage Dataverse redirects every download to its
+                # status page, which then refuses scripts with a bare 403.
+                if "support.dataverse" in (getattr(exc, "url", None) or ""):
+                    die("Harvard Dataverse, which hosts the AADR, is down. See "
+                        "https://support.dataverse.harvard.edu/status and run "
+                        "this again once it is back; finished steps are kept.")
             # A signed link expires; go back to the original URL next time.
             self._resolved = None
             time.sleep(3 * (attempt + 1))

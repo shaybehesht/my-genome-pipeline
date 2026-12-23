@@ -364,12 +364,14 @@ EOF
 
   # A setup file that silently loses a population would be reported as a test
   # of sources it never used, so check the parse and the generated rules.
-  if "$PYTHON" -I - "$REPO_DIR" <<'EOF' >"$D/setup.log" 2>&1
+  for SETUP in "$REPO_DIR"/resources/qpadm/*.tsv; do
+  if "$PYTHON" -I - "$REPO_DIR" "$SETUP" <<'EOF' >"$D/setup.log" 2>&1
 import os, sys
 repo = sys.argv[1]
 sys.path.insert(0, os.path.join(repo, "scripts", "lib"))
 from qpadm_prep import read_model
-rights, lefts, models = read_model(os.path.join(repo, "resources", "qpadm", "west_asia.tsv"))
+path = sys.argv[2]
+rights, lefts, models = read_model(path)
 if len(rights) < 4:
     sys.exit(f"only {len(rights)} right populations parsed")
 if not models:
@@ -378,8 +380,14 @@ for m in models:
     unknown = [x for x in m["left"] if x not in lefts]
     if unknown:
         sys.exit(f"model {m['name']} names undefined source(s): {unknown}")
-    if len(m["left"]) < 2:
+    # One source is a different question (does this genome descend from that
+    # group alone?), so it has to be asked for by name, and it is only worth
+    # asking with outgroups close enough to say no.
+    if len(m["left"]) < 2 and not (m["name"].startswith("1way_") and m["add_right"]):
         sys.exit(f"model {m['name']} has fewer than two sources")
+    wrong = [x for x in m["add_right"] if x not in lefts or x in m["left"]]
+    if wrong:
+        sys.exit(f"model {m['name']} cannot add as right: {wrong}")
     stray = [x for x in m["drop_right"] if x not in rights]
     if stray:
         sys.exit(f"model {m['name']} drops right pop(s) that do not exist: {stray}")
@@ -395,10 +403,11 @@ for name, groups in lefts.items():
                 sys.exit(f"AADR group {g} is both right '{rname}' and left '{name}'")
 EOF
   then
-    pass "qpAdm setup parses and every model is well formed"
+    pass "qpAdm setup $(basename "$SETUP") parses and every model is well formed"
   else
-    fail "qpAdm setup: $(cat "$D/setup.log")"
+    fail "qpAdm setup $(basename "$SETUP"): $(cat "$D/setup.log")"
   fi
+  done
 
   # The real end-to-end run needs R, ADMIXTOOLS2 and a built panel.
   if [[ -s "$REPO_DIR/results/SIM_QPADM/08_qpadm/models.tsv" ]] \
@@ -771,6 +780,69 @@ for sh in 10_prepare_local_ref.sh 11_local_ancestry.sh; do
     fail "$sh has a syntax error"
   fi
 done
+
+# ------------------------------------------------------------------- test 13
+echo
+echo "Test 13: the shared pieces every step leans on"
+echo "---------------------------------------------------------------"
+# Step 5 once called the shared AADR cache without the variables it needed and
+# died on its first line. Nothing caught it, because no test ran a real step.
+# So source it the way a step does, with nothing but REPO_DIR and log() set.
+AC="$TMP/aadr_cache"; mkdir -p "$AC"
+for f in v66.p1_HO.aadr.PUB.anno v66.p1_HO.aadr.patch.PUB.ind \
+         v66.p1_HO.aadr.patch.PUB.snp hg19ToHg38.over.chain.gz; do echo x > "$AC/$f"; done
+GOT=$(env -i PATH="$PATH" REPO_DIR="$REPO_DIR" AADR_CACHE="$AC" bash -c '
+  set -euo pipefail; log() { echo "$@"; }
+  source "$REPO_DIR/scripts/lib/aadr_common.sh"; aadr_meta_dir' 2>"$TMP/aadr_cache.log")
+if [[ $GOT == "$AC" ]]; then
+  pass "the shared AADR cache needs nothing from the step that calls it"
+else
+  fail "shared AADR cache: $(tail -1 "$TMP/aadr_cache.log")"
+fi
+
+# With the full genotype file in the cache the steps read it; a cut-off copy
+# has to be refused, not read as people with no data.
+geno_source() {
+  env -i PATH="$PATH" REPO_DIR="$REPO_DIR" GENO_BYTES=4 bash -c '
+    set -euo pipefail; log() { echo "$@"; }
+    source "$REPO_DIR/scripts/lib/aadr_common.sh"; aadr_geno_source "$1"' _ "$AC" 2>/dev/null
+}
+GF="$AC/v66.p1_HO.aadr.patch.PUB.geno"
+NONE=$(geno_source); printf 'full' > "$GF"; FULL=$(geno_source)
+printf 'cu' > "$GF"; if geno_source >/dev/null; then CUT=read; else CUT=refused; fi
+if [[ $NONE == https://* && $FULL == "$GF" && $CUT == refused ]]; then
+  pass "genotypes come from a complete local file, else the web; a cut-off file is refused"
+else
+  fail "genotype source: none='$NONE' full='$FULL' cut-off=$CUT"
+fi
+
+# A package missing from environment.yml only shows up on someone else's
+# machine, so compare it with what the scripts actually import.
+if "$PYTHON" -I - "$REPO_DIR" >"$TMP/env.log" 2>&1 <<'EOF'
+import ast, glob, os, re, sys
+repo = sys.argv[1]
+files = glob.glob(repo + "/scripts/*.py") + glob.glob(repo + "/scripts/lib/*.py")
+own = {os.path.basename(f)[:-3] for f in files}
+used = {}
+for f in files:
+    for n in ast.walk(ast.parse(open(f, encoding="utf-8").read())):
+        names = [a.name for a in n.names] if isinstance(n, ast.Import) else \
+                [n.module] if isinstance(n, ast.ImportFrom) and n.module and not n.level else []
+        for m in names:
+            m = m.split(".")[0]
+            if m not in sys.stdlib_module_names and m not in own:
+                used.setdefault(m, os.path.basename(f))
+package = {"sklearn": "scikit-learn", "PIL": "pillow", "matplotlib": "matplotlib-base"}
+listed = set(re.findall(r"^\s*- ([A-Za-z0-9_-]+)", open(repo + "/environment.yml").read(), re.M))
+lost = [f"{package.get(m, m)} (imported by {f})" for m, f in used.items() if package.get(m, m) not in listed]
+if lost:
+    sys.exit("environment.yml lacks " + ", ".join(lost))
+EOF
+then
+  pass "environment.yml lists every package the scripts import"
+else
+  fail "$(tail -1 "$TMP/env.log")"
+fi
 
 echo
 if (( FAILED )); then echo "Some tests FAILED."; exit 1; else echo "All tests passed."; fi

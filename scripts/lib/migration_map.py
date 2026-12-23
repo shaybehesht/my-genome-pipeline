@@ -357,7 +357,7 @@ def map_local(rings, places, segs, width=980, height=470):
         weak = i["recall"] < RELIABLE
         out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r:.1f}" fill="{i["colour"]}33" '
                    f'stroke="{i["colour"]}" stroke-width="2"'
-                   f'{" stroke-dasharray=\"6 5\"" if weak else ""}/>')
+                   + (' stroke-dasharray="6 5"' if weak else "") + "/>")
         label(out, x, y, f'{i["name"]}  {i["pct"]:.1f}%', "#f6f5fc",
               dy=-r - 9, mono=False, size=13)
         if weak:

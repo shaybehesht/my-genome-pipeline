@@ -11,8 +11,19 @@
 # there. An existing copy left by an older run is adopted rather than
 # re-downloaded, so upgrading costs nothing.
 #
-# The caller must already define: REPO_DIR, DV, UA, AADR_VERSION,
-# ANNO_NAME/ANNO_ID, IND_NAME/IND_ID, SNP_NAME/SNP_ID, CHAIN_URL, and log().
+# The caller must already define REPO_DIR and log(). The release's file names
+# and addresses are filled in here when the caller has not set them, so a step
+# that only reuses the metadata does not have to repeat them.
+#
+# AADR v66.p1 on Harvard Dataverse, doi:10.7910/DVN/FFIDCW (CC0).
+: "${AADR_VERSION:=v66.p1}"
+: "${DV:=https://dataverse.harvard.edu/api/access/datafile}"
+: "${UA:=my-genome-pipeline/0.1 (reference panel builder)}"
+: "${ANNO_NAME:=v66.p1_HO.aadr.PUB.anno}"       "${ANNO_ID:=13994528}"
+: "${IND_NAME:=v66.p1_HO.aadr.patch.PUB.ind}"   "${IND_ID:=13994526}"
+: "${SNP_NAME:=v66.p1_HO.aadr.patch.PUB.snp}"   "${SNP_ID:=13994527}"
+: "${GENO_NAME:=v66.p1_HO.aadr.patch.PUB.geno}" "${GENO_ID:=13994808}" "${GENO_BYTES:=4029634650}"
+: "${CHAIN_URL:=https://hgdownload.soe.ucsc.edu/goldenPath/hg19/liftOver/hg19ToHg38.over.chain.gz}"
 
 # The caller's log() may write to stdout (step 8 does) or stderr (step 4
 # does). These functions print their result on stdout for $(...) to capture,
@@ -61,6 +72,28 @@ aadr_meta_dir() {
   fi
 
   printf '%s\n' "$cache"
+}
+
+# aadr_geno_source DIR -- print where to read genotypes from.
+#
+# Normally the release's address: the builder fetches only the individuals it
+# needs, a few hundred MB at most. If the whole 4 GB file is already in the
+# shared folder it is used instead, which is how to carry on while Dataverse
+# is down. Its size is checked here because a cut-off copy would otherwise be
+# read as if the missing people had no data.
+aadr_geno_source() {
+  local file="$1/$GENO_NAME" size
+  if [[ -s $file ]]; then
+    size=$(wc -c < "$file" | tr -d ' ')
+    if [[ $size -ne $GENO_BYTES ]]; then
+      echo "ERROR: $file is $size bytes, not $GENO_BYTES -- it is incomplete; delete it or finish the copy" >&2
+      return 1
+    fi
+    _aadr_log "reading genotypes from the local copy of $GENO_NAME"
+    printf '%s\n' "$file"
+  else
+    printf '%s\n' "$DV/$GENO_ID"
+  fi
 }
 
 # aadr_verify_meta DIR -- check the three release files against the release's
