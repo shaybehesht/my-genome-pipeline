@@ -1456,6 +1456,11 @@ reference/                   downloaded panels (git-ignored)
 - Results such as `summary.txt` are derived from your genome: share them only
   if you mean to.
 
+## Acknowledgments
+
+Built with help from Claude (Anthropic) for coding. I chose the methods and
+reference panels and checked the results.
+
 ## License
 
 The code in this repository is MIT licensed — see [LICENSE](LICENSE). Use it,
