@@ -6,6 +6,7 @@ that looks right. Synthetic data only.
 """
 import itertools
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -227,6 +228,16 @@ class Provenance(unittest.TestCase):
         write(os.path.join(self.results, "03_ancestry/ancestry_proportions.tsv"), "somebody else")
         self.assertEqual({s for s, (w, _) in self.plan().items() if w == "run"}, {"3", "12"})
 
+    def test_changed_confidence_values_are_redone(self):
+        self.run_all()
+        self.assertEqual(self.run_all(), [])
+        for f in ("chr4.fb.tsv", "work/chr4.sites.ref", "work/balanced.tsv"):
+            write(os.path.join(self.results, "11_local_ancestry", f), "0% instead of 100%")
+            self.assertIn("11", prov.unverified(self.results, "iran"), f)
+            self.assertIn("11", self.run_all(), f)
+        os.remove(os.path.join(self.results, "11_local_ancestry/chr4.fb.tsv"))
+        self.assertIn("11", prov.unverified(self.results, "iran"))
+
     def test_every_chromosome_is_checked(self):
         for c, e in (("5", ".phased.bcf"), ("9", ".phased.bcf.csi"), ("14", ".gmap")):
             os.remove(os.path.join(self.ref, "local_ancestry", f"chr{c}{e}"))
@@ -314,6 +325,30 @@ class ReportNames(unittest.TestCase):
         self.rep.ISSUES.clear()
         self.rep.own_results(self.person("run", "g1"), "iran", ["9"])
         self.assertIn("pass", [i["level"] for i in self.rep.ISSUES if i["check"] == "provenance"])
+
+    def test_no_local_path_reaches_the_report(self):
+        home, repo = os.path.expanduser("~"), self.rep.REPO
+        self.rep.FOLDER[0] = "NU12"
+        self.addCleanup(self.rep.FOLDER.__setitem__, 0, None)
+        for text, want in (
+                (f"{repo}/results/NU12/11_local_ancestry/chr1.msp.tsv: bad", "results/NAME/11_local_ancestry/chr1.msp.tsv: bad"),
+                ("/data/clinic/smith/chr1.msp.tsv: holds another", "chr1.msp.tsv: holds another"),
+                (f"in {home}/my genome/Jane Doe/x.tsv, line 2", "in x.tsv, line 2"),
+                ("see https://doi.org/10.7910/DVN/FFIDCW and/or HGDP/1kGP", "see https://doi.org/10.7910/DVN/FFIDCW and/or HGDP/1kGP")):
+            report = {"validation": [{"message": text}], "inventory": [{"detail": text}]}
+            self.rep.keep_private(report, "NU12", None)
+            self.assertEqual(report["validation"][0]["message"], want)
+            self.assertEqual(report["inventory"][0]["detail"], want)
+
+    def test_every_results_file_the_report_opens_is_verified(self):
+        known = {f for s in prov.OUTPUTS for f in prov.OUTPUTS[s][1] + prov.OPTIONAL.get(s, [])}
+        opened = set()
+        for script in ("build_ancestry_report.py", "parse_rfmix.py"):
+            with open(os.path.join(REPO, "scripts", script), encoding="utf-8") as fh:
+                for parts in re.findall(r'os\.path\.join\((?:folder|d\d+|countries_dir), ([^()]*?)\)', fh.read()):
+                    opened.add("/".join(re.findall(r'f?"([^"]+)"', parts)).replace("{c}", "1"))
+        self.assertIn("chr1.fb.tsv", opened)
+        self.assertEqual(opened - known, set())
 
     def test_another_samples_chromosome_is_not_reported(self):
         import parse_rfmix

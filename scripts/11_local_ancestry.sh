@@ -137,7 +137,7 @@ PREFIX=""
 # summarised as if it were one genome.
 KEY=$(genome_key "$ORIGINAL" "$SAMPLE") || die "could not identify the sample in $ORIGINAL"
 MAP_ID=$(sites_key "$REFDIR/sample_map.tsv")
-SETTINGS="v2 G$GENS c$WINDOW n$NODE_SIZE balance$BALANCE"
+SETTINGS="calls$CALL_RULES G$GENS c$WINDOW n$NODE_SIZE balance$BALANCE"
 chrom_note() {
   [[ -s "$REFDIR/chr$1.phased.bcf" ]] || { echo "no reference"; return 0; }
   printf '%s\t%s\t%s\t%s\n' "$KEY" "$MAP_ID" "$SETTINGS" \
@@ -183,8 +183,7 @@ for c in $CHROMS; do
   cut -f1,2 "$OUT.ref_alleles" > "$OUT.sites.ref"
   awk -v p="$PREFIX" 'BEGIN {OFS="\t"} {c = $1; sub(/^chr/, "", c); print p c, $2}' "$OUT.sites.ref" \
     > "$OUT.sites.qry"
-  bcftools query -s "$SAMPLE" -R "$OUT.sites.qry" \
-    -f '%CHROM\t%POS\t%REF\t%ALT\t%FILTER\t[%GT]\n' "$INPUT" > "$OUT.calls.tsv" 2>"$OUT.read.log" \
+  sample_calls "$INPUT" "$SAMPLE" -R "$OUT.sites.qry" > "$OUT.calls.tsv" 2>"$OUT.read.log" \
     || die "could not read $INPUT at chr$c: $(tail -1 "$OUT.read.log")"
 
   # What is plausible comes from the reference people on this chromosome.

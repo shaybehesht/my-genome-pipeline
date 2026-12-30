@@ -992,6 +992,26 @@ if ! go -i "$TMP/p4/allref.vcf.gz" -o "No Body" && grep -q "do not look like a p
 else
   fail "all-reference genotypes were accepted: $(tail -3 "$TMP/go.log" | tr '\n' ' ')"
 fi
+# Every site passes, but this person's own genotype fails at each one. Tried
+# with FT declared in the header and, as some callers leave it, not declared.
+gzip -dc "$TMP/p1/genome.vcf.gz" | awk -F'\t' 'BEGIN {OFS=FS}
+  /^#CHROM/ {print "##FORMAT=<ID=FT,Number=1,Type=String,Description=\"x\">"}
+  /^#/ {print; next} {$9 = $9 ":FT"; $10 = $10 ":LowQual"; print}' > "$TMP/p4/ft.vcf"
+grep -v '^##FORMAT=<ID=FT' "$TMP/p4/ft.vcf" | bgzip > "$TMP/p4/ftundeclared.vcf.gz"
+sed '/^#/!s/:LowQual$/:PASS/' "$TMP/p4/ft.vcf" | bgzip > "$TMP/p4/ftpass.vcf.gz"; bgzip -f "$TMP/p4/ft.vcf"
+refused=0
+for v in ft ftundeclared; do
+  if ! go -i "$TMP/p4/$v.vcf.gz" -o "Low Quality" && grep -q "only 0 of" "$TMP/go.log" \
+     && [[ ! -e "$W/results/$v/03_ancestry/ancestry_proportions.tsv" && ! -e "$W/results/$v/07_countries/by_country.tsv" ]]; then
+    refused=$((refused + 1))
+  fi
+done
+if [[ $refused -eq 2 ]] && go -i "$TMP/p4/ftpass.vcf.gz" -o "Good Quality" \
+   && cmp -s "$W/results/ftpass/03_ancestry/ancestry_proportions.tsv" "$W/results/genome/03_ancestry/ancestry_proportions.tsv"; then
+  pass "genotypes that fail their own FT are refused, and FT=PASS changes nothing"
+else
+  fail "FORMAT/FT: refused $refused of 2; $(tail -2 "$TMP/go.log" | tr '\n' ' ')"
+fi
 bcftools reheader -s <(echo 1) -o "$TMP/p4/one.vcf.gz" "$TMP/p1/genome.vcf.gz"
 if go -i "$TMP/p4/one.vcf.gz" -o "Di Four" && ls "$W"/reports/Di_Four_* >/dev/null 2>&1; then
   pass "a sample named 1 gets a report"
@@ -1032,6 +1052,7 @@ if command -v rfmix >/dev/null 2>&1 && command -v SHAPEIT5_phase_common >/dev/nu
   awk -F'\t' 'BEGIN {OFS=FS} /^#/ {print; next} {$7 = "LowQual"; print}' "$Q/me.vcf" | bgzip > "$Q/failed.vcf.gz"
   # One call in ten fails.
   awk -F'\t' 'BEGIN {OFS=FS} /^#/ {print; next} ++n % 10 == 0 {$7 = "LowQual"} {print}' "$Q/me.vcf" | bgzip > "$Q/tenth.vcf.gz"
+  awk -F'\t' 'BEGIN {OFS=FS} /^#/ {print; next} {$9 = "GT:FT"; $10 = $10 ":LowQual"; print}' "$Q/me.vcf" | bgzip > "$Q/ft.vcf.gz"
   bgzip -f "$Q/me.vcf"
   local11() { bash scripts/11_local_ancestry.sh -i "$Q/$1.vcf.gz" -o "$Q/$2" -n "zz_selftest_$$" -r "$Q/ref" -c 22 -t 2 >"$Q/$2.log" 2>&1; }
 
@@ -1044,6 +1065,11 @@ if command -v rfmix >/dev/null 2>&1 && command -v SHAPEIT5_phase_common >/dev/nu
     pass "a file whose calls all fail their FILTER is refused, not painted"
   else
     fail "failed-quality calls were painted: $(tail -2 "$Q/bad.log" | tr '\n' ' ')"
+  fi
+  if ! local11 ft badft && grep -q "only 0 of" "$Q/badft.log" && [[ ! -e "$Q/badft/chr22.msp.tsv" ]]; then
+    pass "a file whose genotypes all fail their own FT is refused too"
+  else
+    fail "FT=LowQual genotypes were painted: $(tail -2 "$Q/badft.log" | tr '\n' ' ')"
   fi
   local11 tenth part
   asked=$(gzip -dc "$Q/tenth.vcf.gz" | grep -v "^#" | grep -c LowQual)

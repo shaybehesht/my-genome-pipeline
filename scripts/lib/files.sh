@@ -15,19 +15,54 @@ PROVENANCE="${BASH_SOURCE[0]%/*}/provenance.py"
 genome_key() { "${PYTHON:-python3}" -I "$PROVENANCE" genome "$1" ${2:+"$2"}; }
 sites_key() { LC_ALL=C sort -u "$1" | "${PYTHON:-python3}" -I -c 'import hashlib,sys; print(hashlib.sha256(sys.stdin.buffer.read()).hexdigest())'; }
 
+# Goes up when genotypes are read by different rules, so that calls read by the
+# old ones are read again. 2: FORMAT/FT counts as well as FILTER.
+CALL_RULES=2
+
+# sample_calls VCF SAMPLE -T|-R SITES
+# CHROM POS REF ALT FILTER GT for one person. Every step reads genotypes here.
+#
+# A VCF can reject a call in two places: FILTER judges the site, FORMAT/FT
+# judges this sample's genotype there. Failing either one is failing, so a
+# failed FT is reported in the FILTER column.
+#
+# FT is optional, and bcftools refuses to name a field that a file does not
+# have, so a file without it is read a second way. If FT turns up after all,
+# undeclared and part way through, that is an error: carrying on would ignore
+# the very field that says which calls are bad.
+sample_calls() {
+  local err fields='%CHROM\t%POS\t%REF\t%ALT\t%FILTER\t[%GT' rc=0
+  err=$(mktemp) || return 1
+  if ! bcftools query -s "$2" "$3" "$4" -f "$fields"'\t%FT]\n' "$1" 2>"$err" \
+       | awk -F'\t' 'BEGIN {OFS = FS} $7 != "" && $7 != "." && $7 != "PASS" {$5 = "FT=" $7} {print $1, $2, $3, $4, $5, $6}'; then
+    if grep -q 'no such tag defined in the VCF header: FORMAT/FT' "$err"; then
+      bcftools query -s "$2" "$3" "$4" -f "$fields"']\n' "$1" 2>"$err" || rc=1
+      if grep -q "FORMAT 'FT'" "$err"; then
+        echo "ERROR: this VCF uses the genotype filter FT without declaring it in its header, so failed calls cannot be told apart. Add the header line with: bcftools annotate -h" >&2
+        rc=1
+      fi
+    else
+      rc=1
+    fi
+  fi
+  [[ $rc -eq 0 ]] || cat "$err" >&2
+  rm -f "$err"
+  return $rc
+}
+
 # find_calls RESULTS SITES [GENOME_KEY]
 # A calls file an earlier step read at exactly these sites. Each one carries a
 # note (.from) of the genome, sample and sites it was read from; without a
 # matching note it is not reused, because it may be another person's.
 find_calls() {
   local results=$1 want c
-  want=$(sites_key "$2") || return 1
+  want="$(sites_key "$2")"$'\t'"rules$CALL_RULES" || return 1
   for c in "$results"/*/work/calls_at_reference_sites.tsv "$results"/*/work/calls.tsv; do
     [[ -f $c && -s $c.from ]] || continue
     if [[ -n ${3:-} ]]; then
       [[ "$(cat "$c.from")" == "$3"$'\t'"$want" ]] || continue
     else
-      [[ "$(cut -f3 "$c.from")" == "$want" ]] || continue
+      [[ "$(cut -f3,4 "$c.from")" == "$want" ]] || continue
     fi
     printf '%s\n' "$c"; return 0
   done
@@ -41,8 +76,8 @@ read_calls() {
   local key
   key=$(genome_key "$1" "$2") || return 1
   rm -f "$4" "$4.from"
-  bcftools query -s "$2" -T "$3" -f '%CHROM\t%POS\t%REF\t%ALT\t%FILTER\t[%GT]\n' "$1" > "$4.part" || return 1
-  mv "$4.part" "$4" && printf '%s\t%s\n' "$key" "$(sites_key "$3")" > "$4.from"
+  sample_calls "$1" "$2" -T "$3" > "$4.part" || return 1
+  mv "$4.part" "$4" && printf '%s\t%s\trules%s\n' "$key" "$(sites_key "$3")" "$CALL_RULES" > "$4.from"
 }
 
 # indexed_vcf INPUT STEP1_COPY NEW_COPY [THREADS]

@@ -34,7 +34,7 @@ import sys
 
 REPO = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 # Raise this whenever a change to the analysis makes earlier results wrong.
-ANALYSIS_VERSION = 3
+ANALYSIS_VERSION = 4
 AUTOSOMES = [str(c) for c in range(1, 23)]
 
 _FIT = ["ancestry_proportions.tsv", "results.json", "nearest_populations.tsv",
@@ -52,7 +52,16 @@ OUTPUTS = {
     "11": ("11_local_ancestry", ["segments.tsv"] + [f"chr{c}.msp.tsv" for c in AUTOSOMES]),
     "12": ("12_maps", ["maps.html"]),
 }
-OPTIONAL = {"8": ["weights.tsv"]}
+# Everything else a report reads. These may be absent, but one that was there
+# when the step finished has to be there unchanged: a report takes confidence
+# values, sample counts and gaps from them. tests/test_safety.py checks that
+# the report opens no results file that is missing from these two lists.
+_FIT_MORE = ["proportion_sources.tsv", "pca_global_variance.tsv"]
+OPTIONAL = {
+    "3": _FIT_MORE, "4b": _FIT_MORE,
+    "8": ["weights.tsv", "about.txt"],
+    "11": ["work/balanced.tsv"] + [f"chr{c}.fb.tsv" for c in AUTOSOMES] + [f"work/chr{c}.sites.ref" for c in AUTOSOMES],
+}
 REFERENCE_STEPS = ("2", "4", "10")
 NEEDS = {"3": ["2"], "7": ["2"], "4b": ["4"], "5": ["4"], "7b": ["4"], "11": ["10"]}
 
@@ -211,10 +220,8 @@ def inputs_of(step, profile, results, excluded=()):
         return {"setup": res("resources/archaic/neanderthal.tsv"), "aadr": aadr}
     if step == "11":
         d = os.path.join(REPO, "reference/local_ancestry")
-        # "rules" goes up when step 11 changes in a way that makes earlier
-        # local-ancestry results wrong. 2: calls failing FILTER are missing.
-        return {"rules": 2, "panel": fingerprint(os.path.join(d, "sample_map.tsv"),
-                                                 *[os.path.join(d, f"chr{c}{e}") for c in AUTOSOMES for e in (".phased.bcf", ".gmap")])}
+        return {"panel": fingerprint(os.path.join(d, "sample_map.tsv"),
+                                     *[os.path.join(d, f"chr{c}{e}") for c in AUTOSOMES for e in (".phased.bcf", ".gmap")])}
     if step == "12":
         # The maps are drawn from these steps, so they are only as good.
         drawn = {}

@@ -508,6 +508,22 @@ PATH_GROUPS = {"composition", "distance", "country", "population_fit", "labels"}
 TEXT_FIELDS = {"message", "detail"}
 
 
+# A path from the root of the disk, but not the slash in "his/her" or a web link.
+LOCAL_PATH = re.compile(r"(?<![\w:/.])/(?:[^\s/:;,'\"()<>]+/)+([^\s/:;,'\"()<>]*)")
+
+
+def no_local_paths(text):
+    """Folder names give away a user name, a project or a patient. Files keep
+    their own name; where they are on this computer does not leave it."""
+    mine = os.path.join("results", FOLDER[0] or "") + os.sep
+    text = text.replace(REPO + os.sep, "").replace(mine if FOLDER[0] else "\0", os.path.join("results", "NAME", ""))
+    home = os.path.expanduser("~")
+    # Folders with spaces in them: cut from the home folder to the file name.
+    if home not in ("", "/"):
+        text = re.sub(re.escape(home) + r"/(?:[^/:;,'\"\n]+/)*", "", text)
+    return LOCAL_PATH.sub(r"\1", text)
+
+
 def keep_private(report, sample, vcf):
     """Take the sample ID out of sentences, and list the paths that expose it."""
     leaks = []
@@ -534,6 +550,7 @@ def keep_private(report, sample, vcf):
             elif key in TEXT_FIELDS:
                 if vcf:
                     value = value.replace(vcf, "your VCF")
+                value = no_local_paths(value)
                 node[key] = word.sub("your sample", value) if word else value
             elif (key in PATH_FIELDS and "weight" not in node and "/" in value) \
                     or (key in PATH_GROUPS and where.endswith(".sources")):

@@ -46,17 +46,17 @@ def read_msp(path, sample=None):
     with open(path) as fh:
         first, header = fh.readline().rstrip("\n"), fh.readline().rstrip("\n").split("\t")
         if not first.startswith("#Subpopulation order/codes:"):
-            raise FormatError(f"{path}: no ancestry codes on line 1")
+            raise FormatError(f"{os.path.basename(path)}: no ancestry codes on line 1")
         codes = {int(v): k for k, v in
                  (kv.split("=") for kv in first.split(":", 1)[1].split())}
         need = ["#chm", "spos", "epos", "sgpos", "egpos", "n snps"]
         if header[:6] != need:
-            raise FormatError(f"{path}: expected columns {need}, found {header[:6]}")
+            raise FormatError(f"{os.path.basename(path)}: expected columns {need}, found {header[:6]}")
         haps = header[6:]
         if len(haps) != 2 or not (haps[0].endswith(".0") and haps[1].endswith(".1")):
-            raise FormatError(f"{path}: expected one sample with .0 and .1 haplotypes, found {len(haps)} columns")
+            raise FormatError(f"{os.path.basename(path)}: expected one sample with .0 and .1 haplotypes, found {len(haps)} columns")
         if sample is not None and haps != [f"{sample}.0", f"{sample}.1"]:
-            raise FormatError(f"{path}: holds another sample's results; not used")
+            raise FormatError(f"{os.path.basename(path)}: holds another sample's results; not used")
         rows = []
         for line in fh:
             f = line.rstrip("\n").split("\t")
@@ -75,9 +75,9 @@ def read_fb(path, sample=None):
         want = [f"hap{h}:::{n}" for h in (1, 2) for n in names]
         got = [c.split(":::", 1)[1] if ":::" in c else c for c in header[4:]]
         if header[1] != "physical_position" or got != want:
-            raise FormatError(f"{path}: posterior columns are not hap1/hap2 x {names}")
+            raise FormatError(f"{os.path.basename(path)}: posterior columns are not hap1/hap2 x {names}")
         if sample is not None and any(c.split(":::", 1)[0] != sample for c in header[4:]):
-            raise FormatError(f"{path}: holds another sample's results; not used")
+            raise FormatError(f"{os.path.basename(path)}: holds another sample's results; not used")
         out = []
         for line in fh:
             f = line.rstrip("\n").split("\t")
@@ -130,13 +130,13 @@ def parse_folder(folder, sample=None):
         try:
             codes, rows = read_msp(msp, sample)
             if not rows or any(r[0] != c for r in rows):
-                raise FormatError(f"{msp}: empty, or rows for another chromosome")
+                raise FormatError(f"{os.path.basename(msp)}: empty, or rows for another chromosome")
             if codes0 is None:
                 codes0 = codes
             elif codes != codes0:
-                raise FormatError(f"{msp}: ancestry codes differ from the other chromosomes")
+                raise FormatError(f"{os.path.basename(msp)}: ancestry codes differ from the other chromosomes")
             if any(r[6] not in codes or r[7] not in codes for r in rows):
-                raise FormatError(f"{msp}: a segment uses an undeclared ancestry code")
+                raise FormatError(f"{os.path.basename(msp)}: a segment uses an undeclared ancestry code")
         except (FormatError, ValueError) as err:
             note("error", "rfmix-format", str(err))
             continue
@@ -157,7 +157,7 @@ def parse_folder(folder, sample=None):
             try:
                 names, pts = read_fb(fb, sample)
                 if names != [codes[i] for i in sorted(codes)]:
-                    raise FormatError(f"{fb}: ancestry order differs from the msp file")
+                    raise FormatError(f"{os.path.basename(fb)}: ancestry order differs from the msp file")
                 w = {"pos": [p[0] for p in pts], "postA": [], "postB": [], "topA": "", "topB": ""}
                 j, bad = 0, 0
                 for pos, a, b in pts:

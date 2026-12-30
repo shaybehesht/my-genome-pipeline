@@ -453,7 +453,8 @@ bash scripts/03_ancestry.sh -i /path/to/my_genome.vcf.gz
 
 1. **Genotype matching.** Reads your genotypes at the panel's SNPs. A site
    absent from your VCF is taken as homozygous reference. A site that is
-   present but not PASS, not called, has a different REF base, or carries an
+   present but not PASS (the site's `FILTER` or your own genotype's `FT`), not
+   called, has a different REF base, or carries an
    allele the panel does not have is treated as missing. All records at a site
    are read together, so their order does not matter. `site_matching.tsv` shows
    the counts. **If under 10% of sites are found, a whole chromosome is missing,

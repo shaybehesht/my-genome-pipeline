@@ -5,7 +5,7 @@ Step 11 reads genotypes by the same rules as every other step, from the same
 code (ancestry.match_genotypes):
 
   no record at the site          homozygous reference, as a whole-genome VCF means it
-  record fails its FILTER        missing. Not the call, and not reference either
+  record fails FILTER or FT      missing. Not the call, and not reference either
   no call, wrong REF, an allele
   the reference lacks, records
   that disagree                  missing
