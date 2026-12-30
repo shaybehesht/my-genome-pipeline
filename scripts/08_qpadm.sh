@@ -25,7 +25,6 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(dirname "$SCRIPT_DIR")"
 PYTHON=${PYTHON:-python3}
-RLIB="$REPO_DIR/.rlib"
 ADMIXTOOLS_COMMIT="8f8459011dbbb088b4c8f466319826f407256845"   # 2.0.10
 
 DV="https://dataverse.harvard.edu/api/access/datafile"
@@ -89,6 +88,12 @@ done
 
 log() { printf '[%s] %s\n' "$(date +%H:%M:%S)" "$*"; }
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
+
+source "$SCRIPT_DIR/lib/files.sh"
+RLIB=""
+if command -v Rscript >/dev/null 2>&1; then
+  RLIB=$(r_library "$REPO_DIR") || die "R does not run; try: Rscript --version"
+fi
 
 # --------------------------------------------------------------- install
 if [[ $INSTALL -eq 1 ]]; then

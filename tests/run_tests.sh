@@ -416,7 +416,7 @@ EOF
   # The real end-to-end run needs R, ADMIXTOOLS2 and a built panel.
   if [[ -s "$REPO_DIR/results/SIM_QPADM/08_qpadm/models.tsv" ]] \
      || [[ -s "$REPO_DIR/reference/aadr_qpadm_west_asia/raw/ref.bed" ]]; then
-    if command -v Rscript >/dev/null 2>&1 && R_LIBS_USER="$REPO_DIR/.rlib" Rscript -e \
+    if command -v Rscript >/dev/null 2>&1 && R_LIBS_USER="$(source scripts/lib/files.sh; r_library "$REPO_DIR")" Rscript -e \
          '.libPaths(c(Sys.getenv("R_LIBS_USER"), .libPaths())); quit(status = if (requireNamespace("admixtools", quietly = TRUE)) 0 else 1)' \
          >/dev/null 2>&1; then
       pass "ADMIXTOOLS2 is installed and loadable"
@@ -968,6 +968,21 @@ if ! go -i "$TMP/p3/genome.vcf.gz" -o "No Body" -n empty && grep -q "No ancestry
   pass "a VCF with nothing in common gets an error and no percentages"
 else
   fail "a VCF with no variants produced: $(cat "$W/results/empty/03_ancestry/ancestry_proportions.tsv" 2>/dev/null | head -3)"
+fi
+
+# Packages built for another R must not be loaded: that crashes R itself.
+if command -v Rscript >/dev/null 2>&1; then
+  mkdir -p "$TMP/rl/.rlib/admixtools/R"
+  printf 'Package: admixtools\nVersion: 0\nBuilt: R 4.0.0; ; 2020-01-01; unix\n' > "$TMP/rl/.rlib/admixtools/DESCRIPTION"
+  L1=$(source scripts/lib/files.sh; r_library "$TMP/rl")
+  seen=$(R_LIBS_USER="$L1" Rscript --vanilla -e 'cat(any(startsWith(.libPaths(), commandArgs(TRUE)[1])))' "$TMP/rl" 2>/dev/null)
+  if [[ $L1 == "$TMP/rl/.rlib/R-"* && $seen == FALSE ]]; then
+    pass "packages left by another R are not seen (this R uses ${L1##*/})"
+  else
+    fail "R library: '$L1', old packages seen: $seen"
+  fi
+else
+  skip "R not installed, skipping the package folder check"
 fi
 
 # Labs often name the VCF after the sample, and the folder is named after the

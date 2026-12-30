@@ -16,7 +16,7 @@ need. This page covers what they do and the exceptions.
 | Command | What | Used by |
 |---|---|---|
 | `conda env create -f environment.yml` | bcftools, plink2, RFMix, SHAPEIT5, Python, R and their libraries | every step |
-| `bash scripts/08_qpadm.sh -I` | ADMIXTOOLS2, an R package that is not on conda, at a fixed commit, into `.rlib/` in this folder | steps 8 and 9 |
+| `bash scripts/08_qpadm.sh -I` | ADMIXTOOLS2, an R package that is not on conda, at a fixed commit, into `.rlib/` in this folder, apart for each version of R | steps 8 and 9 |
 | `bash scripts/fetch_prebuilt.sh -u ...` | the public reference panels (1.2 GB) | in place of steps 2 and 10 |
 
 Run `conda activate genome-pipeline` in every new terminal.
@@ -44,6 +44,9 @@ git pull
 conda env update -n genome-pipeline -f environment.yml
 bash scripts/08_qpadm.sh -I
 ```
+
+Run the `-I` line even if you installed ADMIXTOOLS2 before: this environment has
+its own R, and packages built for another one cannot be used.
 
 Results made before this version carry no record of which genome they came
 from, so the first run redoes them. Your reference panels are kept.

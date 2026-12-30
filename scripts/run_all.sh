@@ -263,7 +263,7 @@ done
 # The R package is not a command, so ask R for it. Steps 8 and 9 need it.
 case " ${PLANNED[*]:-} " in
   *" 8 "*|*" 9 "*)
-    if command -v Rscript >/dev/null 2>&1 && ! R_LIBS_USER="$REPO_DIR/.rlib" Rscript -e '
+    if command -v Rscript >/dev/null 2>&1 && ! R_LIBS_USER="$(source scripts/lib/files.sh; r_library "$REPO_DIR")" Rscript -e '
          .libPaths(c(Sys.getenv("R_LIBS_USER"), .libPaths()))
          quit(status = if (requireNamespace("admixtools", quietly = TRUE)) 0 else 1)' >/dev/null 2>&1; then
       MISSING="$MISSING ADMIXTOOLS2"

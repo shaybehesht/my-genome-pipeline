@@ -1,5 +1,15 @@
 # Shared file checks. Source this from a step that defines log().
 
+# r_library REPO -- where this R keeps the packages the pipeline installs.
+# A compiled package works only with the R it was built for. Another R may load
+# it all the same and crash, so every R installation gets a folder of its own
+# and packages from an earlier one are never seen.
+r_library() {
+  Rscript --vanilla -e 'cat(sprintf("%s/.rlib/R-%s.%s-%s-%s", commandArgs(TRUE)[1], R.version$major,
+    sub("[.].*", "", R.version$minor), R.version$platform, {
+      h <- 7; for (i in utf8ToInt(R.home())) h <- (h * 31 + i) %% 2147483647; sprintf("%08x", as.integer(h))}))' "$1"
+}
+
 # The same lines, in any order. `sort` follows the terminal's language
 # settings, so one list can come out in a different order on another terminal;
 # comparing the files as they are would call that a change.

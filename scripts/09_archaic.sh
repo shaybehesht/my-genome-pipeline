@@ -28,7 +28,6 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(dirname "$SCRIPT_DIR")"
 PYTHON=${PYTHON:-python3}
-RLIB="$REPO_DIR/.rlib"
 
 DV="https://dataverse.harvard.edu/api/access/datafile"
 GENO_ID=13994808
@@ -83,6 +82,12 @@ done
 
 log() { printf '[%s] %s\n' "$(date +%H:%M:%S)" "$*"; }
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
+
+source "$SCRIPT_DIR/lib/files.sh"
+RLIB=""
+if command -v Rscript >/dev/null 2>&1; then
+  RLIB=$(r_library "$REPO_DIR") || die "R does not run; try: Rscript --version"
+fi
 
 # -i is not needed when the genotypes are already cached. Steps 8 and 9 read
 # the genome at the same sites -- both panels come from the same AADR variant
