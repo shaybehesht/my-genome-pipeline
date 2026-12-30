@@ -54,8 +54,10 @@ CentralAsia	0.211	-	MiddleEast
 #
 # What this result does NOT say: that an Iranian label is impossible. It says
 # that 62 of them, on an array, in the middle of a cline, are not enough. A
-# few hundred Iranian whole genomes -- Iranome, if that request is granted --
-# would be a different experiment, and worth running.
+# few hundred Iranian whole genomes would be a different experiment, and worth
+# running. Iranome, if that request is granted, has 800 Iranians but as exomes,
+# not whole genomes, so it covers far fewer sites and would be a weaker
+# reference for local ancestry.
 #
 # Run it yourself:
 #   bash scripts/10_prepare_local_ref.sh -c 22 -o reference/local_ancestry_plus \
