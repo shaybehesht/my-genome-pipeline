@@ -34,8 +34,12 @@ jobs:
       - run: bash tests/run_tests.sh
 
   clean-install:
-    name: the README's install, from nothing
-    runs-on: ubuntu-latest
+    name: the README's install, from nothing, ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-15]
     defaults:
       run:
         shell: bash -el {0}

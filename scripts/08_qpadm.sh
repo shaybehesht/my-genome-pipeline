@@ -100,10 +100,10 @@ if [[ $INSTALL -eq 1 ]]; then
   command -v Rscript >/dev/null 2>&1 || die "R is not installed. Install R first: https://cloud.r-project.org"
   mkdir -p "$RLIB"
   MK="$(mktemp -t qpadm_makevars.XXXXXX)"
-  trap 'rm -f "$MK"' EXIT
+  trap 'rm -f "$MK" "$MK.adm"' EXIT
 
-  # Two things commonly break a source install of ADMIXTOOLS2 on macOS, and
-  # neither is the package's fault. Both are worked around here for the
+  # Three things commonly break a source install of ADMIXTOOLS2 on macOS, and
+  # none is the package's fault. All are worked around here for the
   # duration of this build only -- no system files are touched.
   #
   #  1. Command Line Tools whose own libc++ headers are missing. clang looks
@@ -112,6 +112,11 @@ if [[ $INSTALL -eq 1 ]]; then
   #  2. No gfortran. R's default link flags point at /opt/gfortran, which is a
   #     separate download. ADMIXTOOLS2 has no Fortran sources and gets its
   #     LAPACK and BLAS from R itself, so those flags can simply go.
+  #  3. conda's R for Apple Silicon names the folder of the gfortran it was
+  #     built with, which is not the version conda installs beside it, so the
+  #     link stops at "library not found for -lheapt_w" with gfortran right
+  #     there. Hence no Fortran flags for ADMIXTOOLS2 on any Mac. Its
+  #     dependencies keep theirs: some of them do contain Fortran.
   if [[ "$(uname -s)" == "Darwin" ]]; then
     SDK="$(xcrun --show-sdk-path 2>/dev/null || true)"
     if [[ -n $SDK && -d "$SDK/usr/include/c++/v1" && ! -d "$(xcode-select -p)/usr/include/c++/v1" ]]; then
@@ -126,12 +131,15 @@ if [[ $INSTALL -eq 1 ]]; then
     fi
   fi
 
+  cp "$MK" "$MK.adm"
+  if [[ "$(uname -s)" == "Darwin" || -n ${PIPELINE_NO_FLIBS:-} ]]; then printf 'FLIBS =\n' >> "$MK.adm"; fi
+
   # The version is pinned, so the same results come back next year. Its
   # dependencies are in environment.yml; any that are missing are fetched
   # from CRAN.
   log "installing ADMIXTOOLS2 ${ADMIXTOOLS_COMMIT:0:10} into $RLIB (this takes a few minutes)"
   TARBALL="$(mktemp -d)/admixtools.tar.gz"
-  trap 'rm -f "$MK"; rm -rf "$(dirname "$TARBALL")"' EXIT
+  trap 'rm -f "$MK" "$MK.adm"; rm -rf "$(dirname "$TARBALL")"' EXIT
   curl -fL --retry 3 -o "$TARBALL" "https://codeload.github.com/uqrmaie1/admixtools/tar.gz/$ADMIXTOOLS_COMMIT" \
     || die "could not download ADMIXTOOLS2 from GitHub"
   R_LIBS_USER="$RLIB" R_MAKEVARS_USER="$MK" Rscript -e '
@@ -143,6 +151,7 @@ if [[ $INSTALL -eq 1 ]]; then
               "stringi", "stringr", "tibble", "tidyr")
     gone <- need[!vapply(need, requireNamespace, logical(1), quietly = TRUE)]
     if (length(gone)) install.packages(gone, lib = lib)
+    Sys.setenv(R_MAKEVARS_USER = paste0(Sys.getenv("R_MAKEVARS_USER"), ".adm"))
     install.packages(commandArgs(TRUE)[1], lib = lib, repos = NULL, type = "source",
                      INSTALL_opts = "--no-docs")
     if (!requireNamespace("admixtools", quietly = TRUE)) quit(status = 1)
