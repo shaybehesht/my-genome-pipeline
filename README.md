@@ -2,8 +2,6 @@
 
 # my-genome-pipeline
 
-[![tests](https://github.com/shaybehesht/my-genome-pipeline/actions/workflows/tests.yml/badge.svg)](https://github.com/shaybehesht/my-genome-pipeline/actions/workflows/tests.yml)
-
 Explore your own whole-genome VCF and estimate your genetic ancestry, entirely
 on your own computer. Your genome is never uploaded anywhere; the only network
 traffic is downloading public reference panels and software.
