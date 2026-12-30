@@ -193,7 +193,7 @@ echo "  sample   $SAMPLE" >&2
 echo "  profile  $PROFILE -- ${DESCRIPTION:-}" >&2
 [[ -z $LEAVE_OUT ]] || echo "  without  step(s) $LEAVE_OUT" >&2
 rule
-ABOUT=(--results "$RESULTS" --input "$INPUT" --sample "$SAMPLE" --profile "$PROFILE")
+ABOUT=(--results "$RESULTS" --input "$INPUT" --sample "$SAMPLE" --profile "$PROFILE" --exclude "$LEAVE_OUT")
 PLAN=$(prov plan "${ABOUT[@]}" --steps "$STEPS" \
   $([[ $FORCE -eq 1 ]] && echo --force) $([[ $FORCE_REFS -eq 1 ]] && echo --force-references)) || exit 1
 PLANNED=(); REGION_CHANGED=""
@@ -292,7 +292,7 @@ if [[ $DRYRUN -eq 1 ]]; then
   echo >&2
   echo "Dry run. The commands that would run:" >&2
   for s in "${PLANNED[@]:-}"; do [[ -n $s ]] && echo "  $(step_command "$s")" >&2; done
-  echo "  python3 scripts/build_ancestry_report.py --name $(q "$NAME") --owner $(q "$OWNER") --profile $PROFILE" >&2
+  echo "  python3 scripts/build_ancestry_report.py --name $(q "$NAME") --owner $(q "$OWNER") --profile $PROFILE --exclude $(q "$LEAVE_OUT")" >&2
   exit 0
 fi
 
@@ -317,7 +317,7 @@ for s in "${PLANNED[@]:-}"; do
   rule
   log "step $s: $(step_label "$s")"
   rm -f "$RESULTS/.provenance/step_$s.json"      # unproven until it finishes
-  [[ $s == 12 ]] && NOT_OURS=$(prov invalid --results "$RESULTS" --profile "$PROFILE")
+  [[ $s == 12 ]] && NOT_OURS=$(prov invalid --results "$RESULTS" --profile "$PROFILE" --exclude "$LEAVE_OUT")
   cmd=$(step_command "$s")
   if eval "$cmd" && { case $s in 2|4|10) true ;; *) prov stamp "${ABOUT[@]}" --step "$s" ;; esac; }; then
     log "step $s finished"
@@ -334,7 +334,7 @@ done
 # failed or was never run shows as "Analysis pending" rather than guessed at.
 rule
 log "building the report"
-if python3 scripts/build_ancestry_report.py --name "$NAME" --owner "$OWNER" --profile "$PROFILE"; then
+if python3 scripts/build_ancestry_report.py --name "$NAME" --owner "$OWNER" --profile "$PROFILE" --exclude "$LEAVE_OUT"; then
   log "report written"
 else
   log "report build FAILED"

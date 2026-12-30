@@ -20,7 +20,7 @@ jobs:
       matrix:
         include:
           - { os: ubuntu-latest, lock: envs/linux-64.lock }
-          - { os: macos-14, lock: envs/osx-arm64.lock }
+          - { os: macos-15, lock: envs/osx-arm64.lock }
     defaults:
       run:
         shell: bash -el {0}

@@ -106,7 +106,7 @@ with `-n NAME`.
 |---|---|
 | `-n NAME` | Folder under `results/`, one per person (default: the VCF's file name) |
 | `-s ID` | Which sample, if the VCF holds several |
-| `-x "10 11"` | Leave steps out |
+| `-x "10 11"` | Leave steps out, of the run and of the report |
 | `-F` | Start again: deletes this person's results and intermediate files first |
 | `-R` | Rebuild the shared reference panels too (hours) |
 
@@ -456,8 +456,9 @@ bash scripts/03_ancestry.sh -i /path/to/my_genome.vcf.gz
    present but not PASS, not called, has a different REF base, or carries an
    allele the panel does not have is treated as missing. All records at a site
    are read together, so their order does not matter. `site_matching.tsv` shows
-   the counts. **If under 10% of sites are found, or a whole chromosome is
-   missing, it stops with an error and reports no percentages.**
+   the counts. **If under 10% of sites are found, a whole chromosome is missing,
+   or you carry far fewer or more variants than anyone in the panel, it stops
+   with an error and reports no percentages.**
 2. **Global PCA** of the reference plus your genome. Your genome is part of
    the decomposition rather than projected onto it afterwards, which avoids
    the known shrinkage of projected samples towards the centre.
@@ -1285,6 +1286,7 @@ the nearest-population ranking stays reliable.
 | `no GRCh38 .psam found` | The archive layout may have changed. List it with `zstd -dc FILE.tar.zst \| tar -tf - \| head` and open an issue with the output. |
 | `could not find a group column` | Name the columns: `-g SuperPop -c Population` (use the names printed in the error). |
 | `not enough of your genome matches the reference panel` | The VCF is probably an exome, array data, one chromosome, or not on GRCh38, or `-s` names the wrong sample. Nothing is estimated on purpose. |
+| `these genotypes do not look like a person's` | The file has genotypes but almost no variants (or far too many). It may be a list of reference calls, a partial file, or a mixture of samples. |
 | `results/NAME belongs to a different genome` | Someone else's results are in that folder. Use `-n` to choose another, or `-F` to delete them. |
 | `the phased reference ... is incomplete` | Run `fetch_prebuilt.sh` or step 10 again; finished chromosomes are kept. |
 | plink2 runs out of memory | Give it a limit: `-m 8000` (MB). |

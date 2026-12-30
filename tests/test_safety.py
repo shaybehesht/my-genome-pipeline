@@ -7,6 +7,7 @@ that looks right. Synthetic data only.
 import itertools
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -113,6 +114,38 @@ class Overlap(unittest.TestCase):
         self.assertIn("different genome build", ancestry.overlap_problem(self.chroms, self.status))
 
 
+class Plausible(unittest.TestCase):
+    """The amount of variation has to be a person's, by the panel's own standard."""
+
+    def setUp(self):
+        self.chroms = np.repeat(np.array([str(c) for c in range(1, 23)], dtype=object), 200)
+        self.panel = (np.array([0.45, 0.50, 0.52]), np.full((22, 3), 0.40))
+
+    def says(self, share):
+        carries = (np.arange(len(self.chroms)) % 100 < share * 100).astype(float)
+        return ancestry.variant_problem(self.chroms, carries, *self.panel)
+
+    def test_all_reference_is_refused(self):
+        self.assertIn("0.0%", self.says(0))
+        self.assertIn("Far too few", self.says(0.30))
+
+    def test_all_variant_is_refused(self):
+        self.assertIn("Far too many", self.says(1.0))
+
+    def test_people_pass(self):
+        for share in (0.40, 0.45, 0.52, 0.60):
+            self.assertIsNone(self.says(share))
+
+    def test_missing_genotypes_are_not_reference(self):
+        carries = np.tile([1.0, 0.0, np.nan, np.nan], len(self.chroms) // 4)
+        self.assertIsNone(ancestry.variant_problem(self.chroms, carries, *self.panel))
+
+    def test_one_flat_chromosome(self):
+        carries = np.tile([1.0, 0.0], len(self.chroms) // 2)
+        carries[self.chroms == "7"] = 0
+        self.assertIn("chromosome 7 ", ancestry.variant_problem(self.chroms, carries, *self.panel))
+
+
 class Provenance(unittest.TestCase):
     """A made-up repository, with files standing in for panels and results."""
 
@@ -200,6 +233,19 @@ class Provenance(unittest.TestCase):
         self.assertEqual(prov.plan(self.results, "gA", "s1", "iran", ["10"])[0][1:], ("run", "chromosome 5, 9, 14 not finished"))
         self.assertEqual(self.plan()["11"][0], "run")
 
+    def test_a_new_genetic_map_redoes_local_ancestry(self):
+        self.run_all()
+        write(os.path.join(self.ref, "local_ancestry/chr12.gmap"), "a better map")
+        self.assertEqual({s for s, (w, _) in self.plan().items() if w == "run"}, {"11", "12"})
+
+    def test_a_step_left_out_stays_out_of_the_report(self):
+        self.run_all()
+        bad = prov.unverified(self.results, "iran", ["8", "9"])
+        self.assertEqual({bad.get("8"), bad.get("9")}, {"left out with -x"})
+        self.assertNotIn("3", bad)
+        # The maps draw on step 8, so they have to be redrawn without it.
+        self.assertEqual({s for s, (w, _) in self.plan(excluded=["8"]).items() if w == "run"}, {"12"})
+
     def test_local_ancestry_needs_all_22(self):
         self.run_all()
         os.remove(os.path.join(self.results, "11_local_ancestry/chr3.msp.tsv"))
@@ -225,6 +271,21 @@ class Provenance(unittest.TestCase):
             prov.genome_id(a, "three")
 
 
+class GitIgnore(unittest.TestCase):
+    def test_no_genome_can_be_committed_by_accident(self):
+        names = ["me.vcf", "me.vcf.gz", "me.vcf.bgz", "me.bcf", "me.pgen", "me.pvar", "me.pvar.zst", "me.psam",
+                 "me.bed", "me.bim", "me.fam", "me.bam", "me.cram"]
+        paths = [d + n for d in ("", "tests/data/", "docs/") for n in names]
+        try:
+            r = subprocess.run(["git", "check-ignore", "--no-index", *paths, "tests/data/test_genome.vcf.gz"],
+                               cwd=REPO, capture_output=True, text=True)
+        except FileNotFoundError:
+            self.skipTest("git not installed")
+        if r.returncode > 1:
+            self.skipTest("not a git checkout")
+        self.assertEqual(sorted(r.stdout.split()), sorted(paths))
+
+
 class ReportNames(unittest.TestCase):
     def setUp(self):
         import build_ancestry_report as rep
@@ -243,6 +304,22 @@ class ReportNames(unittest.TestCase):
         self.assertEqual(len(names), 4)
         self.assertEqual(self.rep.report_path("Ada Lovelace", "a", "iran", a), self.rep.report_path("Ada Lovelace", "a", "iran", a))
         self.assertIn("شقایق", self.rep.report_path("شقایق", "a", "iran", a))
+
+    def test_short_or_common_sample_ids_are_not_a_false_alarm(self):
+        for sample in ("1", "French", "results", "Ada"):
+            report = {"owner": {"name": "Ada French"}, "x": 1, "groups": [{"id": "French", "n": 1}],
+                      "global": {"models": [{"sources": {"labels": "reference/p/labels.tsv"}}]},
+                      "local": {"source": "results/NAME/11_local_ancestry"}, "validation": [{"message": "chr1, 1 of 22"}]}
+            self.assertEqual(self.rep.keep_private(report, sample, "/home/ada/1.vcf.gz"), [])
+            self.assertEqual(report["groups"][0]["id"], "French")
+
+    def test_real_leaks_are_caught(self):
+        report = {"local": {"source": "../../home/ada/NU123456/x.tsv"},
+                  "global": {"models": [{"sources": {"labels": "results/NU123456/labels.tsv"}}]},
+                  "validation": [{"message": "sample NU123456 in /home/ada/NU.vcf.gz"}]}
+        leaks = self.rep.keep_private(report, "NU123456", "/home/ada/NU.vcf.gz")
+        self.assertEqual(sorted(leaks), ["global.models[0].sources.labels", "local.source"])
+        self.assertEqual(report["validation"][0]["message"], "sample your sample in your VCF")
 
     def test_an_earlier_report_is_kept(self):
         path = os.path.join(self.tmp, "r.html")

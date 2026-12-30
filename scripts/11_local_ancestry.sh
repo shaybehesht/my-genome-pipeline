@@ -141,7 +141,7 @@ SETTINGS="G$GENS c$WINDOW n$NODE_SIZE balance$BALANCE"
 chrom_note() {
   [[ -s "$REFDIR/chr$1.phased.bcf" ]] || { echo "no reference"; return 0; }
   printf '%s\t%s\t%s\t%s\n' "$KEY" "$MAP_ID" "$SETTINGS" \
-    "$(bcftools index -n "$REFDIR/chr$1.phased.bcf" 2>/dev/null) variants, $(wc -c < "$REFDIR/chr$1.phased.bcf" | tr -d ' ') bytes"
+    "$(bcftools index -n "$REFDIR/chr$1.phased.bcf" 2>/dev/null) variants, $(wc -c < "$REFDIR/chr$1.phased.bcf" | tr -d ' ') bytes, map $(cksum < "$REFDIR/chr$1.gmap" | tr ' ' '-')"
 }
 rm -f "$OUTDIR/segments.tsv" "$OUTDIR/report.html" "$OUTDIR/summary.txt" "$OUTDIR/work/balanced.tsv" "$OUTDIR/work/balanced.txt"
 for c in $(seq 1 22); do
@@ -194,11 +194,17 @@ for c in $CHROMS; do
     # Filling is only honest when the file really covers this chromosome.
     # With nothing to go on it would invent a person with no variants.
     want=$(wc -l < "$OUT.sites.ref" | tr -d ' ')
-    mine=$(bcftools query -f '%POS\n' "$OUT.named.vcf.gz" | sort -u | wc -l | tr -d ' ')
-    if [[ $mine -lt $(( want / 10 )) ]]; then
+    # Only calls that carry the variant count; a 0/0 line is not one. What is
+    # plausible comes from the reference people themselves on this chromosome.
+    mine=$(bcftools query -i 'GT="alt"' -f '%POS\n' "$OUT.named.vcf.gz" | sort -u | wc -l | tr -d ' ')
+    read -r LOW HIGH < <(bcftools stats -s - "$REF" 2>/dev/null | awk -v want="$want" '
+      /^PSC/ && $4 + $5 + $6 > 0 {x = ($5 + $6) / ($4 + $5 + $6); if (!n++ || x < a) a = x; if (x > b) b = x}
+      END {printf "%d %d\n", a * 0.5 * want, (b * 1.5 < 1 ? b * 1.5 : 1) * want}')
+    if [[ $mine -lt ${LOW:-1} || $mine -gt ${HIGH:-$want} ]]; then
       rm -f "$OUT".*
-      die "chr$c: your VCF has a variant at only $mine of $want reference sites, too few to
-paint. Check that it is a whole genome on GRCh38 and that -s names the right sample."
+      die "chr$c: you carry a variant at $mine of $want reference sites, and a person would at
+$LOW to $HIGH. Nothing was painted. Check that the VCF is a whole genome on GRCh38
+and that -s names the right sample."
     fi
 
     # Absent sites in a whole-genome VCF are homozygous reference, so fill them

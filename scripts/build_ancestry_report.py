@@ -500,10 +500,53 @@ def first_existing(*panels):
     return next((p for p in paths if os.path.isdir(p)), paths[0])
 
 
-def own_results(R, profile):
+# Where a sample ID or a private path could end up: paths and sentences the
+# pipeline writes. Names, numbers and population labels are not searched, or a
+# sample called "1" or "French" would match half the report.
+PATH_FIELDS = {"source", "weights_source"}
+PATH_GROUPS = {"composition", "distance", "country", "population_fit", "labels"}
+TEXT_FIELDS = {"message", "detail"}
+
+
+def keep_private(report, sample, vcf):
+    """Take the sample ID out of sentences, and list the paths that expose it."""
+    leaks = []
+    word = re.compile(rf"(?<!\w){re.escape(sample)}(?!\w)") if sample and len(sample) >= 4 else None
+
+    def path_leaks(value):
+        # Every path in a report is inside the repo, with the results folder's
+        # name already masked by rel(). Anything else is somebody's own folder.
+        parts = value.split("/")
+        inside = parts[0] in ("reference", "resources") or parts[:2] == ["results", "NAME"]
+        return not inside or bool(vcf and value == vcf)
+
+    def walk(node, where):
+        if isinstance(node, list):
+            for n, item in enumerate(node):
+                walk(item, f"{where}[{n}]")
+            return
+        if not isinstance(node, dict):
+            return
+        for key, value in node.items():
+            here = f"{where}.{key}" if where else key
+            if not isinstance(value, str):
+                walk(value, here)
+            elif key in TEXT_FIELDS:
+                if vcf:
+                    value = value.replace(vcf, "your VCF")
+                node[key] = word.sub("your sample", value) if word else value
+            elif (key in PATH_FIELDS and "weight" not in node and "/" in value) \
+                    or (key in PATH_GROUPS and where.endswith(".sources")):
+                if path_leaks(value):
+                    leaks.append(here)
+    walk(report, "")
+    return leaks
+
+
+def own_results(R, profile, excluded=()):
     """A function giving a step's folder, or a path that does not exist when
     those results are not proven to belong to this genome and profile."""
-    bad = provenance.unverified(R, profile)
+    bad = provenance.unverified(R, profile, excluded)
     if bad is None:
         note("warning", "provenance", "These steps were not run by run_all.sh, so nothing proves that every result comes "
              "from the same genome and profile. Run run_all.sh to be sure.")
@@ -515,7 +558,7 @@ def own_results(R, profile):
         if not bad or step not in bad:
             return path
         if os.path.isdir(path):
-            note("info" if "not part of" in bad[step] else "warning", "provenance",
+            note("info" if "not part of" in bad[step] or "-x" in bad[step] else "warning", "provenance",
                  f"Step {step} results were left out of this report: {bad[step]}")
         return path + " (left out)"
     return folder
@@ -559,6 +602,7 @@ def main():
     ap.add_argument("--profile", default="iran",
                     help="the profile the results were made with; it decides which regional panel "
                          "and qpAdm setup the results are read against (default: iran)")
+    ap.add_argument("--exclude", default="", help="steps to leave out even if finished, as in run_all.sh -x")
     ap.add_argument("--json", help="default: results/NAME/ancestry_report.json, so two people never share a file")
     ap.add_argument("--html", help="default: reports/<Full_Name>_<profile>_<id>.html; an earlier report is kept, not overwritten")
     ap.add_argument("--template", default=os.path.join(REPO, "resources/report/template.html"))
@@ -576,7 +620,7 @@ def main():
     regional_panel = "aadr_iran" if a.profile == "global" else f"aadr_{a.profile}"
     j = lambda p: os.path.join(R, p)
 
-    step = own_results(R, a.profile)
+    step = own_results(R, a.profile, a.exclude.split())
     d1, d8, d9, d11 = step("1"), step("8"), step("9"), step("11")
     d5 = step("5")
     qc = keyval(os.path.join(d1, "summary.tsv"))
@@ -626,10 +670,10 @@ def main():
         "inventory": INVENTORY, "validation": ISSUES}
 
     # The lab's sample ID identifies a person, so it must not travel in the file.
+    leaks = keep_private(report, qc.get("sample"), qc.get("input"))
+    if leaks:
+        sys.exit("ERROR: the report would name the sample or the VCF's location; stopping. Found in: " + ", ".join(leaks))
     text = json.dumps(report, separators=(",", ":"), ensure_ascii=False)
-    for secret in {qc.get("sample"), qc.get("input")} - {None, ""}:
-        if secret in text:
-            sys.exit("ERROR: the sample ID or the VCF path leaked into the report; stopping")
     os.makedirs(os.path.dirname(a.json), exist_ok=True)
     with open(a.json, "w") as fh:
         fh.write(text)

@@ -29,7 +29,8 @@ import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ancestry import (Bed, admixture_em, discard, group_frequencies, log,  # noqa: E402
-                      match_genotypes, norm_chrom, reference_bases, require_overlap)
+                      match_genotypes, norm_chrom, reference_bases, require_overlap,
+                      require_plausible)
 
 
 def _step_batch(Q, g, F, Fc, W2, Wt):
@@ -334,6 +335,7 @@ def main():
     n_called = int(np.sum(pd.Series(status).str.startswith("called").to_numpy()))
     log(f"  {n_records} records read, {int(obs.sum())} sites usable")
     require_overlap(bed.bim["chrom"], status)
+    require_plausible(bed, ref_base, user)
 
     usable = (~ref["admixed"]) & (ref["country"] != "")
     excluded_pops = sorted(set(ref.loc[ref["admixed"], "population"]))

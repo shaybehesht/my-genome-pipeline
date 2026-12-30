@@ -20,7 +20,12 @@ anything when any of these is true:
 |---|---|---|
 | Panel sites with a usable genotype in your VCF | at least 10% | Across all 3,330 people in the HGDP + 1000 Genomes panel the share is 45.0% to 51.4% (median 50.0%), so the limit is far below any real genome |
 | Sites where the VCF's REF base disagrees with the panel | at most 10% | A disagreement means another genome build |
+| Sites where you carry a non-reference allele | within a quarter of the range the panel's own people show | A file of nothing but 0/0 calls has a genotype everywhere and describes nobody. Read off each panel separately; for HGDP + 1000 Genomes the people span 45.4% to 52.0% of their called sites, so 34% to 65% is accepted |
+| The same, for any one chromosome | at least half the lowest person in the panel | Catches one chromosome filled with reference calls |
 | Any one chromosome with 100 or more panel sites | at least 2% usable | The lowest for any person and chromosome in the panel is 35% |
+
+None of the 3,330 people in the panel is refused by these limits, including
+when everyone from their own continent is removed from it first.
 
 These limits catch files that cannot support an answer. Passing them does not
 make an answer accurate.
@@ -89,7 +94,7 @@ On a genome simulated from the panel's French population: 1.86%, against about
 
 A result is reused only when all of these match what is recorded with it: the
 SHA-256 of the whole VCF, the sample ID, the profile, the reference panel's own
-SHA-256, and the SHA-256 of the result files. `tests/test_safety.py` and Test 14
+SHA-256 (genetic maps included), and the SHA-256 of the result files. `tests/test_safety.py` and Test 14
 in `tests/run_tests.sh` check that:
 
 - a second person whose file has the same name, sample ID and first name is
@@ -97,6 +102,9 @@ in `tests/run_tests.sh` check that:
 - switching between `iran` and `europe` redoes the regional and ancient steps
 - `-F` removes intermediate files, not only final ones
 - a local reference missing any of the 22 chromosomes is reported as unfinished
+- a genome of only reference calls gets an error instead of percentages
+- a new genetic map redoes local ancestry
+- a step left out with `-x` is left out of the report, even if it finished before
 - a genotype split over several VCF lines gives one answer in any order
 
 ## What has not been validated

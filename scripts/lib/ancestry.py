@@ -237,6 +237,76 @@ def require_overlap(chroms, status, min_called=MIN_CALLED_FRACTION):
                  "array or a single chromosome), that it is on GRCh38, and that -s names the right sample.")
 
 
+# A usable genotype is not evidence by itself: a file of nothing but 0/0 calls
+# has a genotype everywhere and describes nobody. So the share of sites where
+# you carry a non-reference allele also has to look like a person. What that
+# means depends on the panel's variants, so it is read off the panel's own
+# people, with a quarter to spare on each side for populations it lacks.
+VARIANT_SLACK = 0.25
+CHROM_SLACK = 0.50           # one chromosome varies more than a whole genome
+MIN_PANEL_CALL_RATE = 0.90   # leaves out ancient genomes, which are half missing
+
+
+def panel_variant_shares(bed, ref_base, snp_idx, groups, chunk=8000):
+    """Each panel person's share of non-reference sites: overall, and one row
+    per group in `groups` (a chromosome code per SNP in snp_idx)."""
+    k = int(groups.max()) + 1
+    carried, seen = np.zeros((k, bed.n)), np.zeros((k, bed.n))
+    a1_ref = bed.bim["a1"].str.upper().to_numpy()[snp_idx] == ref_base
+    for start in range(0, len(snp_idx), chunk):
+        part = slice(start, start + chunk)
+        g = bed.genotypes(snp_idx[part])
+        has = np.where(a1_ref[part][:, None], g < 2, g > 0) & (g >= 0)
+        for c in np.unique(groups[part]):
+            rows = groups[part] == c
+            carried[c] += has[rows].sum(axis=0)
+            seen[c] += (g[rows] >= 0).sum(axis=0)
+    rate = seen.sum(axis=0) / max(len(snp_idx), 1)
+    people = rate >= MIN_PANEL_CALL_RATE if (rate >= MIN_PANEL_CALL_RATE).sum() >= 10 else rate > 0
+    total = carried.sum(axis=0)[people] / seen.sum(axis=0)[people]
+    return total, (carried / np.maximum(seen, 1))[:, people]
+
+
+def variant_problem(chroms, carries, panel_total, panel_by_chrom):
+    """Why the amount of variation cannot be a person's, or None if it can.
+
+    carries: 1 where you have a non-reference allele, 0 where you do not, NaN
+    where missing. panel_by_chrom: rows in the order chromosomes first appear.
+    """
+    share = float(np.nanmean(carries)) if np.isfinite(carries).any() else 0.0
+    low, high = float(panel_total.min()), float(panel_total.max())
+    said = (f"you carry a non-reference allele at {100 * share:.1f}% of the sites, and the people in this "
+            f"panel at {100 * low:.0f}% to {100 * high:.0f}%")
+    if share < low * (1 - VARIANT_SLACK):
+        return said + ". Far too few: the file may list only reference calls, or only part of the genome"
+    if share > high * (1 + VARIANT_SLACK):
+        return said + ". Far too many: the sample may be contaminated, or several people merged into one"
+    flat = []
+    for row, c in enumerate(dict.fromkeys(chroms)):
+        here = carries[chroms == c]
+        here = here[np.isfinite(here)]
+        if c in AUTOSOMES and len(here) >= MIN_CHROM_SITES \
+                and here.mean() < panel_by_chrom[row].min() * (1 - CHROM_SLACK):
+            flat.append(c)
+    if flat:
+        return "chromosome " + ", ".join(flat) + " has almost no variants, which no person in this panel shows"
+    return None
+
+
+def require_plausible(bed, ref_base, user, snp_idx=None):
+    """Stop unless the genotypes vary the way a real person's do."""
+    snp_idx = np.arange(bed.m) if snp_idx is None else np.asarray(snp_idx)
+    chroms = np.array([norm_chrom(c) for c in bed.bim["chrom"].to_numpy()[snp_idx]], dtype=object)
+    a1_ref = bed.bim["a1"].str.upper().to_numpy()[snp_idx] == ref_base
+    user = np.asarray(user, dtype=float)
+    carries = np.where(np.isfinite(user) & (user >= 0), np.where(a1_ref, user < 2, user > 0), np.nan)
+    codes = pd.factorize(pd.Series(chroms))[0]
+    why = variant_problem(chroms, carries, *panel_variant_shares(bed, ref_base, snp_idx, codes))
+    if why:
+        sys.exit(f"ERROR: these genotypes do not look like a person's: {why}.\n"
+                 "No ancestry was estimated. Check the VCF and the sample named with -s.")
+
+
 def discard(folder, *names):
     """Remove an earlier run's answers, so a run that stops cannot leave them."""
     for name in names:
@@ -396,6 +466,7 @@ def main():
     nonref_frac = float(np.mean(nonref[~np.isnan(nonref)] > 0))
     log(f"  {n_called} sites called, {n_filled} filled as hom-ref, {n_missing} missing")
     require_overlap(bed.bim["chrom"], status)
+    require_plausible(bed, ref_base, user)
     snp_all = np.arange(bed.m)
 
     # 2. global PCA ---------------------------------------------------------------

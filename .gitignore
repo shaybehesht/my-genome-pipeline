@@ -11,12 +11,20 @@ data/
 *.sam
 *.vcf
 *.vcf.gz
+*.vcf.bgz
 *.vcf.gz.tbi
 *.vcf.gz.csi
 *.bcf
 *.g.vcf.gz
 *.gvcf
 *.bed.gz
+*.pgen
+*.pvar
+*.pvar.zst
+*.psam
+*.bed
+*.bim
+*.fam
 *.fa
 *.fasta
 *.fa.gz
@@ -50,9 +58,10 @@ results/
 # Downloaded reference panels (large; re-downloadable)
 reference/
 
-# Synthetic test data is the one exception to the VCF rule above
+# One synthetic file is the only exception to the rules above. It is named in
+# full, so that a real genome saved beside it stays ignored.
 !tests/data/
-!tests/data/*.vcf.gz
+!tests/data/test_genome.vcf.gz
 
 # R packages installed locally for step 8 (qpAdm)
 .rlib/

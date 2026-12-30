@@ -32,7 +32,7 @@ import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ancestry import (Bed, admixture_em, discard, log, match_genotypes,  # noqa: E402
-                      reference_bases, require_overlap)
+                      reference_bases, require_overlap, require_plausible)
 
 
 def die(msg):
@@ -246,6 +246,7 @@ def main():
     pd.DataFrame({"status": counts.index, "sites": counts.to_numpy()}).to_csv(
         os.path.join(a.out, "site_matching.tsv"), sep="\t", index=False)
     require_overlap(bim_shared["chrom"], status)
+    require_plausible(ref, ref_base, gu, ref_idx)
 
     usable = enough & (gu >= 0)
     log(f"Sites used for the proportions: {int(usable.sum())}")

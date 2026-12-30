@@ -985,6 +985,33 @@ else
   fail "VCF named after its sample: $(tail -4 "$TMP/go.log" | tr '\n' ' ')"
 fi
 
+# A genotype at every site, and every one of them 0/0: plenty of overlap, and
+# nobody there. The sample is called "1", which once set off the privacy check.
+mkdir -p "$TMP/p4"
+{ bcftools view -h "$TMP/p1/genome.vcf.gz"
+  awk 'BEGIN {OFS="\t"} {split($2, v, ":"); print "chr" $1, $4, ".", v[3], v[4], 50, "PASS", ".", "GT", "0/0"}' "$TMP/sim/ref.bim"
+} | bgzip > "$TMP/p4/allref.vcf.gz"
+if ! go -i "$TMP/p4/allref.vcf.gz" -o "No Body" && grep -q "do not look like a person" "$TMP/go.log" \
+   && [[ ! -e "$W/results/allref/03_ancestry/ancestry_proportions.tsv" && ! -e "$W/results/allref/07_countries/by_country.tsv" ]]; then
+  pass "20,000 homozygous-reference calls get an error and no percentages"
+else
+  fail "all-reference genotypes were accepted: $(tail -3 "$TMP/go.log" | tr '\n' ' ')"
+fi
+bcftools reheader -s <(echo 1) -o "$TMP/p4/one.vcf.gz" "$TMP/p1/genome.vcf.gz"
+if go -i "$TMP/p4/one.vcf.gz" -o "Di Four" && ls "$W"/reports/Di_Four_* >/dev/null 2>&1; then
+  pass "a sample named 1 gets a report"
+else
+  fail "sample named 1: $(tail -3 "$TMP/go.log" | tr '\n' ' ')"
+fi
+# Finished step 7, then left out: its results must not be in the next report.
+had=$(grep -c Land_A1 "$W"/reports/Di_Four_*.html)
+(cd "$W" && bash scripts/run_all.sh -x "7 9 10 11 12" -i "$TMP/p4/one.vcf.gz" -o "Eve Five") >"$TMP/go.log" 2>&1
+if [[ $had -gt 0 ]] && ls "$W"/reports/Eve_Five_* >/dev/null 2>&1 && ! grep -q Land_A1 "$W"/reports/Eve_Five_*.html; then
+  pass "a step left out with -x is left out of the report too"
+else
+  fail "-x 7 still shows step 7 (had=$had): $(tail -3 "$TMP/go.log" | tr '\n' ' ')"
+fi
+
 # Step 11 has to refuse a partial reference unless chromosomes are named.
 L="$W/reference/local_ancestry"; mkdir -p "$L"; echo "x	Europe" > "$L/sample_map.tsv"
 for c in $(seq 1 22); do for e in phased.bcf phased.bcf.csi gmap; do echo x > "$L/chr$c.$e"; done; done

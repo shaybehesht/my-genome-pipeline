@@ -29,7 +29,7 @@ import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from ancestry import Bed, log, match_genotypes, reference_bases, require_overlap  # noqa: E402
+from ancestry import Bed, log, match_genotypes, reference_bases, require_overlap, require_plausible  # noqa: E402
 
 # PLINK1 .bed packs four samples per byte, least significant pair first, and
 # counts copies of A1. Our panels write A1 = ALT, so an ALT dosage of 2 is the
@@ -175,6 +175,7 @@ def main():
     ref_base = reference_bases(bed.bim)
     tgt, status, n_records = match_genotypes(bed.bim, ref_base, a.calls)
     require_overlap(bed.bim["chrom"], status)
+    require_plausible(bed, ref_base, tgt)
     # NaN means the site's alleles did not line up with the panel's; make it
     # explicit missing now so the packer never sees a float it cannot place.
     tgt = np.where(np.isfinite(tgt), tgt, -1.0)

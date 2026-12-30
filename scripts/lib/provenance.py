@@ -33,7 +33,7 @@ import sys
 
 REPO = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 # Raise this whenever a change to the analysis makes earlier results wrong.
-ANALYSIS_VERSION = 2
+ANALYSIS_VERSION = 3
 AUTOSOMES = [str(c) for c in range(1, 23)]
 
 _FIT = ["ancestry_proportions.tsv", "results.json", "nearest_populations.tsv",
@@ -186,7 +186,7 @@ def reference_ready(step, profile):
     return None
 
 
-def inputs_of(step, profile, results):
+def inputs_of(step, profile, results, excluded=()):
     """What this step's answer depends on, besides the genome."""
     conf = read_profile(profile)
     res = lambda p: fingerprint(os.path.join(REPO, p)) if p else None
@@ -211,13 +211,13 @@ def inputs_of(step, profile, results):
     if step == "11":
         d = os.path.join(REPO, "reference/local_ancestry")
         return {"panel": fingerprint(os.path.join(d, "sample_map.tsv"),
-                                     *[os.path.join(d, f"chr{c}.phased.bcf") for c in AUTOSOMES])}
+                                     *[os.path.join(d, f"chr{c}{e}") for c in AUTOSOMES for e in (".phased.bcf", ".gmap")])}
     if step == "12":
         # The maps are drawn from these steps, so they are only as good.
         drawn = {}
         for s in ("3", "8", "11"):
             st = read_json(stamp_path(results, s)) or {}
-            drawn[s] = st.get("outputs") if s in conf["STEPS"].split() else None
+            drawn[s] = st.get("outputs") if s in conf["STEPS"].split() and s not in excluded else None
         return {"profile": profile, "drawn_from": hashlib.sha256(json.dumps(drawn, sort_keys=True).encode()).hexdigest()}
     return {}
 
@@ -238,7 +238,7 @@ def outputs_of(step, results):
     return {f: sha256(p) for f, p in paths.items()}
 
 
-def why_not(step, results, genome, sample, profile):
+def why_not(step, results, genome, sample, profile, excluded=()):
     """None if this step's results can be reused, else the reason they cannot."""
     st = read_json(stamp_path(results, step))
     now = outputs_of(step, results)
@@ -248,7 +248,7 @@ def why_not(step, results, genome, sample, profile):
         return "made from another genome or sample"
     if st.get("analysis_version") != ANALYSIS_VERSION:
         return "made by an older version of the analysis"
-    want = inputs_of(step, profile, results)
+    want = inputs_of(step, profile, results, excluded)
     if st.get("inputs") != want or None in want.values():
         was = (st.get("inputs") or {}).get("profile", profile)
         return f"made with the {was} profile" if was != profile else "the reference it used has changed"
@@ -281,7 +281,7 @@ def check_owner(results, genome, sample, vcf):
             raise WrongGenome(f"results/{name} was made from another VCF or sample. {advice}")
 
 
-def plan(results, genome, sample, profile, steps, force=False, force_refs=False):
+def plan(results, genome, sample, profile, steps, force=False, force_refs=False, excluded=()):
     """[(step, 'run' or 'skip', reason)] in order."""
     out, running = [], set()
     for s in steps:
@@ -294,7 +294,7 @@ def plan(results, genome, sample, profile, steps, force=False, force_refs=False)
         elif s == "12" and running:
             why = "a step it draws on is running"
         else:
-            why = why_not(s, results, genome, sample, profile)
+            why = why_not(s, results, genome, sample, profile, excluded)
         if why:
             running.add(s)
         fine = "complete" if s in REFERENCE_STEPS else "verified: same genome, sample and reference"
@@ -302,7 +302,7 @@ def plan(results, genome, sample, profile, steps, force=False, force_refs=False)
     return out
 
 
-def stamp(results, genome, sample, profile, step):
+def stamp(results, genome, sample, profile, step, excluded=()):
     done = outputs_of(step, results)
     if done is None:
         folder, need = OUTPUTS[step]
@@ -311,10 +311,10 @@ def stamp(results, genome, sample, profile, step):
                  + (f" and {len(gone) - 4} more" if len(gone) > 4 else ""))
     write_json(stamp_path(results, step), {
         "step": step, "genome": genome, "sample": sample, "analysis_version": ANALYSIS_VERSION,
-        "inputs": inputs_of(step, profile, results), "outputs": done})
+        "inputs": inputs_of(step, profile, results, excluded), "outputs": done})
 
 
-def unverified(results, profile):
+def unverified(results, profile, excluded=()):
     """{step: reason} for results a report must leave out.
 
     None when the folder has no provenance at all, meaning the steps were run
@@ -322,14 +322,16 @@ def unverified(results, profile):
     """
     own = read_json(os.path.join(results, ".provenance", "owner.json"))
     if not own:
-        return None
+        return {s: "left out with -x" for s in excluded if s in OUTPUTS} or None
     steps = read_profile(profile)["STEPS"].split()
     bad = {}
     for s in OUTPUTS:
-        if s not in steps:
+        if s in excluded:
+            bad[s] = "left out with -x"
+        elif s not in steps:
             bad[s] = f"not part of the {profile} profile"
         else:
-            why = why_not(s, results, own["genome"], own["sample"], profile)
+            why = why_not(s, results, own["genome"], own["sample"], profile, excluded)
             if why:
                 bad[s] = why
     return bad
@@ -346,9 +348,11 @@ def main():
     ap.add_argument("--profile", default="global")
     ap.add_argument("--steps", default="")
     ap.add_argument("--step", default="")
+    ap.add_argument("--exclude", default="", help="steps the user left out with -x")
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--force-references", action="store_true")
     a = ap.parse_args()
+    out = a.exclude.split()
 
     if a.command == "genome":
         print("\t".join(genome_id(*a.args[:2])))
@@ -357,21 +361,21 @@ def main():
         print(" ".join(missing_chroms(a.args[0])))
         return
     if a.command == "invalid":
-        bad = unverified(a.results, a.profile) or {}
+        bad = unverified(a.results, a.profile, out) or {}
         print(" ".join(OUTPUTS[s][0] for s in bad))
         return
     genome, sample = genome_id(a.input, a.sample)
     if a.command == "claim":
         write_json(os.path.join(a.results, ".provenance", "owner.json"), {"genome": genome, "sample": sample})
     elif a.command == "stamp":
-        stamp(a.results, genome, sample, a.profile, a.step)
+        stamp(a.results, genome, sample, a.profile, a.step, out)
     elif a.command == "plan":
         try:
             if not a.force:
                 check_owner(a.results, genome, sample, a.input)
         except WrongGenome as e:
             sys.exit(f"ERROR: {e}")
-        for row in plan(a.results, genome, sample, a.profile, a.steps.split(), a.force, a.force_references):
+        for row in plan(a.results, genome, sample, a.profile, a.steps.split(), a.force, a.force_references, out):
             print("\t".join(row))
 
 
