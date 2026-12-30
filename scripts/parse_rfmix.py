@@ -41,7 +41,7 @@ def norm_chrom(c):
     return re.sub(r"^chr", "", c)
 
 
-def read_msp(path):
+def read_msp(path, sample=None):
     """Return (codes {int: name}, [(chrom, start, end, cm0, cm1, n, a, b)])."""
     with open(path) as fh:
         first, header = fh.readline().rstrip("\n"), fh.readline().rstrip("\n").split("\t")
@@ -55,6 +55,8 @@ def read_msp(path):
         haps = header[6:]
         if len(haps) != 2 or not (haps[0].endswith(".0") and haps[1].endswith(".1")):
             raise FormatError(f"{path}: expected one sample with .0 and .1 haplotypes, found {len(haps)} columns")
+        if sample is not None and haps != [f"{sample}.0", f"{sample}.1"]:
+            raise FormatError(f"{path}: holds another sample's results; not used")
         rows = []
         for line in fh:
             f = line.rstrip("\n").split("\t")
@@ -64,7 +66,7 @@ def read_msp(path):
     return codes, rows
 
 
-def read_fb(path):
+def read_fb(path, sample=None):
     """Return (names, [(pos, [post hap1], [post hap2])])."""
     with open(path) as fh:
         first, header = fh.readline().rstrip("\n"), fh.readline().rstrip("\n").split("\t")
@@ -74,6 +76,8 @@ def read_fb(path):
         got = [c.split(":::", 1)[1] if ":::" in c else c for c in header[4:]]
         if header[1] != "physical_position" or got != want:
             raise FormatError(f"{path}: posterior columns are not hap1/hap2 x {names}")
+        if sample is not None and any(c.split(":::", 1)[0] != sample for c in header[4:]):
+            raise FormatError(f"{path}: holds another sample's results; not used")
         out = []
         for line in fh:
             f = line.rstrip("\n").split("\t")
@@ -113,7 +117,8 @@ def overlap(s, e, gaps):
     return sum(max(0, min(e, g[1]) - max(s, g[0])) for g in gaps or [])
 
 
-def parse_folder(folder):
+def parse_folder(folder, sample=None):
+    """sample: whose results these must be. Without it nobody is checked."""
     issues, chroms, codes0 = [], [], None
     def note(level, check, msg):
         issues.append({"level": level, "check": check, "message": msg})
@@ -123,7 +128,7 @@ def parse_folder(folder):
         if not os.path.exists(msp):
             continue
         try:
-            codes, rows = read_msp(msp)
+            codes, rows = read_msp(msp, sample)
             if not rows or any(r[0] != c for r in rows):
                 raise FormatError(f"{msp}: empty, or rows for another chromosome")
             if codes0 is None:
@@ -150,7 +155,7 @@ def parse_folder(folder):
         fb = os.path.join(folder, f"chr{c}.fb.tsv")
         if os.path.exists(fb):
             try:
-                names, pts = read_fb(fb)
+                names, pts = read_fb(fb, sample)
                 if names != [codes[i] for i in sorted(codes)]:
                     raise FormatError(f"{fb}: ancestry order differs from the msp file")
                 w = {"pos": [p[0] for p in pts], "postA": [], "postB": [], "topA": "", "topB": ""}
@@ -206,8 +211,9 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("folder")
     ap.add_argument("-o", "--out", required=True)
+    ap.add_argument("--sample", help="refuse files that hold anybody else's results")
     a = ap.parse_args()
-    data, issues = parse_folder(a.folder)
+    data, issues = parse_folder(a.folder, a.sample)
     for i in issues:
         print(f"{i['level'].upper():8}{i['check']}: {i['message']}", file=sys.stderr)
     if data is None:

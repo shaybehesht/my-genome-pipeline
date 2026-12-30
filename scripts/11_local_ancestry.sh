@@ -137,16 +137,28 @@ PREFIX=""
 # summarised as if it were one genome.
 KEY=$(genome_key "$ORIGINAL" "$SAMPLE") || die "could not identify the sample in $ORIGINAL"
 MAP_ID=$(sites_key "$REFDIR/sample_map.tsv")
-SETTINGS="G$GENS c$WINDOW n$NODE_SIZE balance$BALANCE"
+SETTINGS="v2 G$GENS c$WINDOW n$NODE_SIZE balance$BALANCE"
 chrom_note() {
   [[ -s "$REFDIR/chr$1.phased.bcf" ]] || { echo "no reference"; return 0; }
   printf '%s\t%s\t%s\t%s\n' "$KEY" "$MAP_ID" "$SETTINGS" \
     "$(bcftools index -n "$REFDIR/chr$1.phased.bcf" 2>/dev/null) variants, $(wc -c < "$REFDIR/chr$1.phased.bcf" | tr -d ' ') bytes, map $(cksum < "$REFDIR/chr$1.gmap" | tr ' ' '-')"
 }
+# A finished chromosome also records its sample and the SHA-256 of its result
+# files, written last. Results that were swapped, edited or cut short since
+# then do not match, and that chromosome is done again from the start.
+finished() {   # finished CHROM -- are its results the ones this step wrote?
+  local w="$OUTDIR/work/chr$1"
+  [[ -s "$w.from" && -s "$w.done" && "$(cat "$w.from")" == "$(chrom_note "$1")" ]] \
+    && [[ "$(result_sums "$1")" == "$(cat "$w.done")" ]] && right_sample "$1"
+}
+result_sums() { "$PYTHON" -I "$SCRIPT_DIR/lib/provenance.py" sums "$OUTDIR/chr$1".{msp.tsv,fb.tsv,rfmix.Q}; }
+right_sample() {   # the .msp file must hold this sample and nobody else
+  awk -F'\t' -v s="$SAMPLE" 'NR == 2 {ok = (NF == 8 && $7 == s ".0" && $8 == s ".1")} END {exit !ok}' \
+    "$OUTDIR/chr$1.msp.tsv"
+}
 rm -f "$OUTDIR/segments.tsv" "$OUTDIR/report.html" "$OUTDIR/summary.txt" "$OUTDIR/work/balanced.tsv" "$OUTDIR/work/balanced.txt"
 for c in $(seq 1 22); do
-  note="$OUTDIR/work/chr$c.from"
-  if [[ $FORCE -eq 1 || ! -s $note || "$(cat "$note")" != "$(chrom_note "$c")" ]]; then
+  if [[ $FORCE -eq 1 ]] || ! finished "$c"; then
     rm -f "$OUTDIR/chr$c".* "$OUTDIR/work/chr$c".*
   fi
 done
@@ -155,87 +167,51 @@ for c in $CHROMS; do
   REF="$REFDIR/chr${c}.phased.bcf"
   [[ -s $REF && -s $REF.csi ]] || die "chr$c: no finished phased reference in $REFDIR; run step 10"
   OUT="$OUTDIR/work/chr${c}"
-  chrom_note "$c" > "$OUT.from"
-  if [[ $FORCE -eq 0 && -s "$OUTDIR/chr${c}.msp.tsv" ]]; then
-    log "chr$c already done, skipping (-F redoes it)"
+  if [[ -s "$OUT.done" ]]; then
+    log "chr$c already done and verified, skipping (-F redoes it)"
     continue
   fi
+  chrom_note "$c" > "$OUT.from"
 
   # ---------------------------------------------------- your genotypes
-  if [[ ! -s "$OUT.query.vcf.gz.tbi" ]]; then      # the index is written last
-    log "chr$c: reading your genotypes at the reference's sites"
-    # Two spellings of the same sites. The reference may call this chromosome
-    # "22" while your VCF calls it "chr22"; each file has to be addressed in
-    # its own naming, and your records have to be renamed before they can meet
-    # the reference's. Getting this wrong does not fail loudly: the positions
-    # still line up, so the merge produces a file that looks right and phases
-    # to zero variants.
-    bcftools query -f '%CHROM\t%POS\n' "$REF" > "$OUT.sites.ref"
-    awk -v p="$PREFIX" 'BEGIN {OFS="\t"} {print p $1, $2}' "$OUT.sites.ref" \
-      > "$OUT.sites.qry"
+  log "chr$c: reading your genotypes at the reference's sites"
+  # The reference may call this chromosome "22" while your VCF calls it
+  # "chr22", so each file is addressed in its own spelling. What comes out is
+  # written with the reference's name, position by position, and so always
+  # lines up with it.
+  bcftools query -f '%CHROM\t%POS\t%REF\t%ALT\n' "$REF" 2>/dev/null > "$OUT.ref_alleles"
+  cut -f1,2 "$OUT.ref_alleles" > "$OUT.sites.ref"
+  awk -v p="$PREFIX" 'BEGIN {OFS="\t"} {c = $1; sub(/^chr/, "", c); print p c, $2}' "$OUT.sites.ref" \
+    > "$OUT.sites.qry"
+  bcftools query -s "$SAMPLE" -R "$OUT.sites.qry" \
+    -f '%CHROM\t%POS\t%REF\t%ALT\t%FILTER\t[%GT]\n' "$INPUT" > "$OUT.calls.tsv" 2>"$OUT.read.log" \
+    || die "could not read $INPUT at chr$c: $(tail -1 "$OUT.read.log")"
 
-    bcftools view -R "$OUT.sites.qry" -s "$SAMPLE" -Ou "$INPUT" 2>"$OUT.read.log" \
-      | bcftools norm -m -any -Ou 2>/dev/null \
-      | bcftools view -v snps -Oz -o "$OUT.raw.vcf.gz" 2>/dev/null \
-      || die "could not read $INPUT at chr$c: $(tail -1 "$OUT.read.log")"
-
-    REF_CHR=$(awk 'NR == 1 {print $1}' "$OUT.sites.ref")
-    QRY_CHR=$(awk 'NR == 1 {print $1}' "$OUT.sites.qry")
-    if [[ $REF_CHR != "$QRY_CHR" ]]; then
-      printf '%s\t%s\n' "$QRY_CHR" "$REF_CHR" > "$OUT.chrmap"
-      bcftools annotate --rename-chrs "$OUT.chrmap" -Oz -o "$OUT.named.vcf.gz" \
-        "$OUT.raw.vcf.gz" 2>/dev/null \
-        || die "could not rename $QRY_CHR to $REF_CHR for chr$c"
-    else
-      cp "$OUT.raw.vcf.gz" "$OUT.named.vcf.gz"
-    fi
-    bcftools index -f -t "$OUT.named.vcf.gz"
-
-    # Filling is only honest when the file really covers this chromosome.
-    # With nothing to go on it would invent a person with no variants.
-    want=$(wc -l < "$OUT.sites.ref" | tr -d ' ')
-    # Only calls that carry the variant count; a 0/0 line is not one. What is
-    # plausible comes from the reference people themselves on this chromosome.
-    mine=$(bcftools query -i 'GT="alt"' -f '%POS\n' "$OUT.named.vcf.gz" | sort -u | wc -l | tr -d ' ')
-    read -r LOW HIGH < <(bcftools stats -s - "$REF" 2>/dev/null | awk -v want="$want" '
-      /^PSC/ && $4 + $5 + $6 > 0 {x = ($5 + $6) / ($4 + $5 + $6); if (!n++ || x < a) a = x; if (x > b) b = x}
-      END {printf "%d %d\n", a * 0.5 * want, (b * 1.5 < 1 ? b * 1.5 : 1) * want}')
-    if [[ $mine -lt ${LOW:-1} || $mine -gt ${HIGH:-$want} ]]; then
-      rm -f "$OUT".*
-      die "chr$c: you carry a variant at $mine of $want reference sites, and a person would at
-$LOW to $HIGH. Nothing was painted. Check that the VCF is a whole genome on GRCh38
-and that -s names the right sample."
-    fi
-
-    # Absent sites in a whole-genome VCF are homozygous reference, so fill them
-    # in rather than dropping them: RFMix needs a call at every site the
-    # reference has, and a gappy query weakens every window it falls in.
-    bcftools merge --missing-to-ref -Oz -o "$OUT.merged.vcf.gz" \
-      "$REF" "$OUT.named.vcf.gz" 2>/dev/null \
-      || die "could not combine your calls with the reference for chr$c"
-    bcftools view -s "$SAMPLE" -Oz -o "$OUT.query.vcf.gz" "$OUT.merged.vcf.gz" \
-      || die "could not pull $SAMPLE back out for chr$c"
-    bcftools index -f -t "$OUT.query.vcf.gz"
-    rm -f "$OUT.merged.vcf.gz"
-
-    # The whole point of the fill is that these two now agree. If they do not,
-    # phasing would report "No variants to be phased" several minutes later.
-    have=$(bcftools index -n "$OUT.query.vcf.gz")
-    if [[ $have -lt $(( want * 9 / 10 )) ]]; then
-      die "chr$c: only $have of $want reference sites made it into your query file"
-    fi
-    log "chr$c: $have sites ($want in the reference)"
+  # What is plausible comes from the reference people on this chromosome.
+  read -r LOW HIGH < <(bcftools stats -s - "$REF" 2>/dev/null | awk '
+    /^PSC/ && $4 + $5 + $6 > 0 {x = ($5 + $6) / ($4 + $5 + $6); if (!n++ || x < a) a = x; if (x > b) b = x}
+    END {printf "%.4f %.4f\n", a * 0.5, (b * 1.5 < 1 ? b * 1.5 : 1)}')
+  CONTIG=$(bcftools view -h "$REF" 2>/dev/null \
+    | awk -v c="$(awk 'NR == 1 {print $1}' "$OUT.sites.ref")" 'index($0, "##contig=<ID=" c ",") == 1 || $0 == "##contig=<ID=" c ">"')
+  if ! "$PYTHON" -I "$SCRIPT_DIR/lib/local_query.py" --sites "$OUT.ref_alleles" --calls "$OUT.calls.tsv" \
+       --sample "$SAMPLE" --contig "$CONTIG" --low "$LOW" --high "$HIGH" --out "$OUT.query.vcf" 2>"$OUT.match.log"; then
+    WHY=$(tail -1 "$OUT.match.log")
+    rm -f "$OUT".*
+    die "chr$c: $WHY.
+Nothing was painted. Check that the VCF is a whole genome on GRCh38, that most
+of its calls pass their filters, and that -s names the right sample."
   fi
+  log "chr$c:$(cat "$OUT.match.log" | tail -1 | cut -c2-)"
+  bcftools view -Oz -o "$OUT.query.vcf.gz" "$OUT.query.vcf" && rm -f "$OUT.query.vcf"
+  bcftools index -f -t "$OUT.query.vcf.gz"
 
   # ---------------------------------------------------- phase you
-  if [[ ! -s "$OUT.phased.bcf.csi" ]]; then
-    log "chr$c: phasing you against the reference"
-    SHAPEIT5_phase_common --input "$OUT.query.vcf.gz" --reference "$REF" \
-      --map "$REFDIR/chr${c}.gmap" --region "$c" \
-      --output "$OUT.phased.bcf" --thread "$THREADS" \
-      >"$OUT.phase.log" 2>&1 || die "phasing failed for chr$c; see $OUT.phase.log"
-    bcftools index -f "$OUT.phased.bcf"
-  fi
+  log "chr$c: phasing you against the reference"
+  SHAPEIT5_phase_common --input "$OUT.query.vcf.gz" --reference "$REF" \
+    --map "$REFDIR/chr${c}.gmap" --region "$c" \
+    --output "$OUT.phased.bcf" --thread "$THREADS" \
+    >"$OUT.phase.log" 2>&1 || die "phasing failed for chr$c; see $OUT.phase.log"
+  bcftools index -f "$OUT.phased.bcf"
 
   # ---------------------------------------------------- balance the groups
   # Phasing in step 10 used every available individual, which is right -- more
@@ -284,12 +260,13 @@ PYEOF
     -g "$OUT.rfmix.map" -o "$OUT" --chromosome="$c" \
     -G "$GENS" -c "$WINDOW" -n "$NODE_SIZE" --n-threads="$THREADS" \
     >"$OUT.rfmix.log" 2>&1 || die "RFMix failed for chr$c; see $OUT.rfmix.log"
-  # The .msp file marks the chromosome as done, so it goes last.
   for ext in fb.tsv rfmix.Q msp.tsv; do
     [[ -s "$OUT.$ext" ]] && cp "$OUT.$ext" "$OUTDIR/chr${c}.$ext.part" \
       && mv "$OUTDIR/chr${c}.$ext.part" "$OUTDIR/chr${c}.$ext"
   done
   [[ -s "$OUTDIR/chr${c}.msp.tsv" ]] || die "RFMix wrote no segments for chr$c; see $OUT.rfmix.log"
+  right_sample "$c" || die "chr$c: RFMix's result does not name sample $SAMPLE"
+  result_sums "$c" > "$OUT.done"
   log "chr$c: done"
 done
 
@@ -298,7 +275,7 @@ if ls "$OUTDIR"/chr*.msp.tsv >/dev/null 2>&1; then
   log "Summarising"
   "$PYTHON" -I "$SCRIPT_DIR/lib/local_ancestry_report.py" \
     --indir "$OUTDIR" --sample "$SAMPLE" --out "$OUTDIR" \
-    || log "note: the summary failed to build"
+    || die "the summary could not be built"
 fi
 
 echo

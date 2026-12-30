@@ -187,7 +187,7 @@ def main():
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--indir", required=True, help="directory of chr*.msp.tsv")
     ap.add_argument("--out", required=True)
-    ap.add_argument("--sample", default="")
+    ap.add_argument("--sample", required=True, help="exactly as in the .msp files")
     ap.add_argument("--accuracy", default="")
     ap.add_argument("--title", default="Local ancestry")
     a = ap.parse_args()
@@ -209,12 +209,13 @@ def main():
     for fn in files:
         c, samples = read_msp(os.path.join(a.indir, fn))
         codes.update(c)
-        if not samples:
-            continue
-        name = a.sample if a.sample in samples else next(iter(samples))
+        # Never fall back on whoever is in the file: that would put one
+        # person's ancestry under another's name.
+        if a.sample not in samples:
+            sys.exit(f"ERROR: {fn} does not hold sample {a.sample}. It holds: {', '.join(samples) or 'nobody'}")
         for hap in (0, 1):
-            per_hap[hap] += merge_runs(samples[name], hap)
-    sample_name = a.sample or "your genome"
+            per_hap[hap] += merge_runs(samples[a.sample], hap)
+    sample_name = a.sample
     n_blocks = len(per_hap[0]) + len(per_hap[1])
     log(f'{plural(len(files), "chromosome")}, {plural(n_blocks, "merged block")}')
 

@@ -1120,7 +1120,8 @@ The only step here that reads your genome.
 bash scripts/11_local_ancestry.sh -i /path/to/your.vcf.gz
 ```
 
-It extracts your genotypes at the reference's sites, phases you against the
+It extracts your genotypes at the reference's sites, by the same rules as step
+3 (calls that fail their FILTER are missing, never reference), phases you against the
 phased panel, runs RFMix per chromosome, and writes `report.html` plus
 `segments.tsv`.
 

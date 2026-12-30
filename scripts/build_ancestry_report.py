@@ -275,8 +275,8 @@ def local_panel():
     return pops
 
 
-def build_local(folder, pops):
-    data, issues = parse_rfmix.parse_folder(folder)
+def build_local(folder, pops, sample):
+    data, issues = parse_rfmix.parse_folder(folder, sample)
     ISSUES.extend(issues)
     inventory(11, "RFMix local ancestry", folder, bool(data),
               f"{len(data['chromosomes'])} of 22 autosomes; posteriors {'present' if data['posteriors'] else 'incomplete'}" if data else "")
@@ -547,7 +547,7 @@ def own_results(R, profile, excluded=()):
     """A function giving a step's folder, or a path that does not exist when
     those results are not proven to belong to this genome and profile."""
     bad = provenance.unverified(R, profile, excluded)
-    if bad is None:
+    if provenance.owner_of(R) is None:
         note("warning", "provenance", "These steps were not run by run_all.sh, so nothing proves that every result comes "
              "from the same genome and profile. Run run_all.sh to be sure.")
     else:
@@ -555,7 +555,7 @@ def own_results(R, profile, excluded=()):
 
     def folder(step):
         path = os.path.join(R, provenance.OUTPUTS[step][0])
-        if not bad or step not in bad:
+        if step not in bad:
             return path
         if os.path.isdir(path):
             note("info" if "not part of" in bad[step] or "-x" in bad[step] else "warning", "provenance",
@@ -576,7 +576,7 @@ def report_path(owner, name, profile, R):
     of a one-way hash, so two people with the same full name stay apart and
     the sample ID does not travel in the file name.
     """
-    own = provenance.read_json(os.path.join(R, ".provenance", "owner.json")) or {"genome": name, "sample": ""}
+    own = provenance.owner_of(R) or {"genome": name, "sample": ""}
     tag = hashlib.sha256(f"{own['genome']}\t{own['sample']}".encode()).hexdigest()[:6]
     return os.path.join(REPO, "reports", f"{slug(owner)}_{profile}_{tag}.html")
 
@@ -637,7 +637,7 @@ def main():
 
     world = build_global(step("3"), "world", "HGDP + 1000 Genomes panel", "World panel", ref("hgdp1kgp"), step("7"), WORLD_NAMES, anno, lp, 3)
     regional = build_global(step("4b"), "regional", "AADR regional panel", "Regional panel", ref(regional_panel), step("7b"), {}, anno, lp, 4)
-    local = build_local(d11, lp) if os.path.isdir(d11) else None
+    local = build_local(d11, lp, (provenance.owner_of(R) or {}).get("sample") or qc.get("sample")) if os.path.isdir(d11) else None
     if local is None and not os.path.isdir(d11):
         inventory(11, "RFMix local ancestry", d11, False)
     # Step 5 records which source list it used; older results all used this one.

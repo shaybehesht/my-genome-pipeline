@@ -305,6 +305,26 @@ class ReportNames(unittest.TestCase):
         self.assertEqual(self.rep.report_path("Ada Lovelace", "a", "iran", a), self.rep.report_path("Ada Lovelace", "a", "iran", a))
         self.assertIn("شقایق", self.rep.report_path("شقایق", "a", "iran", a))
 
+    def test_unverified_results_are_never_called_verified(self):
+        os.makedirs(os.path.join(self.tmp, "hand"))
+        for exclude in ([], ["9"]):
+            self.rep.ISSUES.clear()
+            self.rep.own_results(os.path.join(self.tmp, "hand"), "iran", exclude)
+            self.assertEqual([i["level"] for i in self.rep.ISSUES if i["check"] == "provenance"], ["warning"])
+        self.rep.ISSUES.clear()
+        self.rep.own_results(self.person("run", "g1"), "iran", ["9"])
+        self.assertIn("pass", [i["level"] for i in self.rep.ISSUES if i["check"] == "provenance"])
+
+    def test_another_samples_chromosome_is_not_reported(self):
+        import parse_rfmix
+        write(os.path.join(self.tmp, "chr22.msp.tsv"),
+              "#Subpopulation order/codes: A=0\tB=1\n#chm\tspos\tepos\tsgpos\tegpos\tn snps\tTHEM.0\tTHEM.1\n"
+              "22\t17000000\t20000000\t0.0\t5.0\t10\t0\t1\n")
+        self.assertIsNotNone(parse_rfmix.parse_folder(self.tmp, "THEM")[0])
+        data, issues = parse_rfmix.parse_folder(self.tmp, "ME")
+        self.assertIsNone(data)
+        self.assertIn("another sample", issues[0]["message"])
+
     def test_short_or_common_sample_ids_are_not_a_false_alarm(self):
         for sample in ("1", "French", "results", "Ada"):
             report = {"owner": {"name": "Ada French"}, "x": 1, "groups": [{"id": "French", "n": 1}],

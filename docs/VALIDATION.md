@@ -102,6 +102,10 @@ in `tests/run_tests.sh` check that:
 - switching between `iran` and `europe` redoes the regional and ancient steps
 - `-F` removes intermediate files, not only final ones
 - a local reference missing any of the 22 chromosomes is reported as unfinished
+- calls that fail their quality FILTER are never used in any ancestry step, and local
+  ancestry refuses a file where most of them do
+- a chromosome result that was swapped or edited is redone, and one that names
+  another sample is never reported
 - a genome of only reference calls gets an error instead of percentages
 - a new genetic map redoes local ancestry
 - a step left out with `-x` is left out of the report, even if it finished before

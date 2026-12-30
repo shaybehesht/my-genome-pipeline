@@ -768,11 +768,6 @@ if command -v bcftools >/dev/null 2>&1 && command -v bgzip >/dev/null 2>&1; then
     skip "could not demonstrate the unrenamed failure on this bcftools"
   fi
 
-  if grep -q "rename-chrs" "$REPO_DIR/scripts/11_local_ancestry.sh"; then
-    pass "step 11 renames chromosomes before merging"
-  else
-    fail "step 11 does not rename chromosomes"
-  fi
 else
   skip "bcftools/bgzip not installed, skipping the chromosome-naming test"
 fi
@@ -1024,6 +1019,61 @@ if command -v rfmix >/dev/null 2>&1; then
   fi
 else
   skip "rfmix not installed, skipping step 11's reference check"
+fi
+
+# ------------------------------------------------------------------- test 15
+echo
+echo "Test 15: local ancestry end to end, on a tiny made-up chromosome 22"
+echo "---------------------------------------------------------------"
+if command -v rfmix >/dev/null 2>&1 && command -v SHAPEIT5_phase_common >/dev/null 2>&1; then
+  Q="$TMP/local"
+  "$PYTHON" tests/simulate_local_reference.py "$Q"
+  bcftools view -Ob -o "$Q/ref/chr22.phased.bcf" "$Q/ref/chr22.vcf" 2>/dev/null; bcftools index -f "$Q/ref/chr22.phased.bcf"
+  awk -F'\t' 'BEGIN {OFS=FS} /^#/ {print; next} {$7 = "LowQual"; print}' "$Q/me.vcf" | bgzip > "$Q/failed.vcf.gz"
+  # One call in ten fails.
+  awk -F'\t' 'BEGIN {OFS=FS} /^#/ {print; next} ++n % 10 == 0 {$7 = "LowQual"} {print}' "$Q/me.vcf" | bgzip > "$Q/tenth.vcf.gz"
+  bgzip -f "$Q/me.vcf"
+  local11() { bash scripts/11_local_ancestry.sh -i "$Q/$1.vcf.gz" -o "$Q/$2" -n "zz_selftest_$$" -r "$Q/ref" -c 22 -t 2 >"$Q/$2.log" 2>&1; }
+
+  if local11 me out && [[ $(awk -F'\t' '$1 == "GroupX" || $1 == "GroupY" {s += $2} END {print (s > 90)}' "$Q/out/segments.tsv") -eq 1 ]]; then
+    pass "a GroupX and GroupY genome is painted as those two groups, chr22 matched to 22"
+  else
+    fail "local ancestry: $(tail -3 "$Q/out.log" | tr '\n' ' ') $(cut -f1,2 "$Q/out/segments.tsv" 2>/dev/null | tr '\n' ' ')"
+  fi
+  if ! local11 failed bad && grep -q "only 0 of" "$Q/bad.log" && [[ ! -e "$Q/bad/segments.tsv" && ! -e "$Q/bad/chr22.msp.tsv" ]]; then
+    pass "a file whose calls all fail their FILTER is refused, not painted"
+  else
+    fail "failed-quality calls were painted: $(tail -2 "$Q/bad.log" | tr '\n' ' ')"
+  fi
+  local11 tenth part
+  asked=$(gzip -dc "$Q/tenth.vcf.gz" | grep -v "^#" | grep -c LowQual)
+  masked=$(bcftools query -f '[%GT]\n' "$Q/part/work/chr22.query.vcf.gz" 2>/dev/null | grep -c '^\./\.$')
+  if [[ $asked -gt 50 && $masked -eq $asked && -s "$Q/part/segments.tsv" ]]; then
+    pass "$masked failed calls are masked as missing, not dropped to reference, and the rest is painted"
+  else
+    fail "masked $masked of $asked failed calls: $(tail -2 "$Q/part.log" | tr '\n' ' ')"
+  fi
+
+  M="$Q/out/chr22.msp.tsv"; cp "$M" "$Q/good.msp"
+  local11 me out; again=$(grep -c "running RFMix" "$Q/out.log")
+  # Swap in somebody else's chromosome, once under their own ID and once
+  # disguised under this one.
+  sed 's/ME\./OTHER./g' "$Q/part/chr22.msp.tsv" > "$M"
+  if ! "$PYTHON" -I scripts/lib/local_ancestry_report.py --indir "$Q/out" --out "$Q/x" --sample ME >"$Q/x.log" 2>&1 && grep -q "does not hold sample ME" "$Q/x.log"; then
+    pass "the report refuses a chromosome that belongs to another sample"
+  else
+    fail "the report accepted another sample's chromosome"
+  fi
+  local11 me out; swapped=$(grep -c "running RFMix" "$Q/out.log"); cmp -s "$M" "$Q/good.msp" && fixed=yes || fixed=no
+  awk -F'\t' 'BEGIN {OFS=FS} NR > 2 {$7 = 2; $8 = 2} {print}' "$Q/good.msp" > "$M"
+  local11 me out; hidden=$(grep -c "running RFMix" "$Q/out.log"); cmp -s "$M" "$Q/good.msp" || fixed=no
+  if [[ $again -eq 0 && $swapped -eq 1 && $hidden -eq 1 && $fixed == yes ]]; then
+    pass "a finished chromosome is reused only while its checksum matches; a swapped one is redone"
+  else
+    fail "reuse: repeat ran $again times, swapped $swapped, disguised $hidden, right result back: $fixed"
+  fi
+else
+  skip "rfmix or SHAPEIT5 not installed, skipping the local ancestry run"
 fi
 
 echo

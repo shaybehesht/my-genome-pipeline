@@ -20,6 +20,7 @@ Everything stays in results/, on this computer. Standard library only.
   provenance.py claim    ...                record the folder's owner
   provenance.py stamp    ... --step N       record that step N finished
   provenance.py invalid  ...                print result folders not to use
+  provenance.py sums FILE...                SHA-256 of each file
   provenance.py missing-chroms DIR          chromosomes the local panel lacks
 """
 import argparse
@@ -210,8 +211,10 @@ def inputs_of(step, profile, results, excluded=()):
         return {"setup": res("resources/archaic/neanderthal.tsv"), "aadr": aadr}
     if step == "11":
         d = os.path.join(REPO, "reference/local_ancestry")
-        return {"panel": fingerprint(os.path.join(d, "sample_map.tsv"),
-                                     *[os.path.join(d, f"chr{c}{e}") for c in AUTOSOMES for e in (".phased.bcf", ".gmap")])}
+        # "rules" goes up when step 11 changes in a way that makes earlier
+        # local-ancestry results wrong. 2: calls failing FILTER are missing.
+        return {"rules": 2, "panel": fingerprint(os.path.join(d, "sample_map.tsv"),
+                                                 *[os.path.join(d, f"chr{c}{e}") for c in AUTOSOMES for e in (".phased.bcf", ".gmap")])}
     if step == "12":
         # The maps are drawn from these steps, so they are only as good.
         drawn = {}
@@ -314,15 +317,21 @@ def stamp(results, genome, sample, profile, step, excluded=()):
         "inputs": inputs_of(step, profile, results, excluded), "outputs": done})
 
 
+def owner_of(results):
+    """The genome and sample a folder belongs to, or None if it was never
+    recorded: the steps were run by hand and nothing in it can be verified."""
+    return read_json(os.path.join(results, ".provenance", "owner.json"))
+
+
 def unverified(results, profile, excluded=()):
     """{step: reason} for results a report must leave out.
 
-    None when the folder has no provenance at all, meaning the steps were run
-    by hand and nothing can be checked.
+    Empty does not mean verified: ask owner_of() whether there was anything to
+    check against.
     """
-    own = read_json(os.path.join(results, ".provenance", "owner.json"))
+    own = owner_of(results)
     if not own:
-        return {s: "left out with -x" for s in excluded if s in OUTPUTS} or None
+        return {s: "left out with -x" for s in excluded if s in OUTPUTS}
     steps = read_profile(profile)["STEPS"].split()
     bad = {}
     for s in OUTPUTS:
@@ -340,7 +349,7 @@ def unverified(results, profile, excluded=()):
 # ------------------------------------------------------------------ command line
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=["genome", "plan", "claim", "stamp", "invalid", "missing-chroms"])
+    ap.add_argument("command", choices=["genome", "plan", "claim", "stamp", "invalid", "missing-chroms", "sums"])
     ap.add_argument("args", nargs="*")
     ap.add_argument("--results")
     ap.add_argument("--input")
@@ -360,8 +369,12 @@ def main():
     if a.command == "missing-chroms":
         print(" ".join(missing_chroms(a.args[0])))
         return
+    if a.command == "sums":
+        for path in a.args:
+            print(sha256(path) if filled(path) else "missing", os.path.basename(path), sep="\t")
+        return
     if a.command == "invalid":
-        bad = unverified(a.results, a.profile, out) or {}
+        bad = unverified(a.results, a.profile, out)
         print(" ".join(OUTPUTS[s][0] for s in bad))
         return
     genome, sample = genome_id(a.input, a.sample)
