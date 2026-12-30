@@ -17,6 +17,12 @@ traffic is downloading public reference panels and software.
 > [what has and has not been validated](docs/VALIDATION.md) before trusting a
 > number.
 
+![The report's global ancestry page for a made-up genome: a map of West Eurasia with estimated shares, beside a list reading Middle East 45.0%, Europe 33.6%, Central and South Asia 21.2%](docs/demo_report.jpg)
+
+*A report for a made-up person, built by `tests/make_demo_genome.py` to be 50%
+Middle Eastern, 30% European and 20% South Asian. No real person's results are
+shown.*
+
 ## Install
 
 On an Apple Silicon Mac or Linux (WSL on Windows), with

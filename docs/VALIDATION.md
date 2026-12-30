@@ -35,10 +35,12 @@ rarer variants, so a real genome will match somewhat fewer of their sites.
 | Simulated 5-group panel (run by every test) | 70% A, 30% B | must land within 8 points of both |
 | One population, `iran_focus` panel | 100% | 92% that region, correct population ranked first |
 | Two neighbouring regions, `iran_focus` | 70 / 30 | about 61 / 25, the rest in regions between them |
+| Mosaic of public genomes, global panel (the README's demo) | 50% Middle East, 30% Europe, 20% South Asia | 45.0%, 33.6%, 21.2% |
 | HGDP Druze frequencies, by population | 100% Druze | 100.0% |
 | The same genome, by country | 100% Israel | 94.7% |
 
-The third row is the honest limit. Neighbouring regions substitute for each
+The third row is the honest limit. (The demo's truth is the target mixture, and
+the people it was copied from are in the panel, so it is an illustration.) Neighbouring regions substitute for each
 other, so **regional percentages can be off by several points more than their
 confidence interval says**. The interval covers which stretches of the genome
 were sampled. It does not cover a missing population or a model that is wrong.

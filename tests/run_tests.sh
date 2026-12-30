@@ -975,6 +975,16 @@ else
   fail "a VCF with no variants produced: $(cat "$W/results/empty/03_ancestry/ancestry_proportions.tsv" 2>/dev/null | head -3)"
 fi
 
+# Labs often name the VCF after the sample, and the folder is named after the
+# VCF. The report must still be written, without that ID in it.
+cp "$TMP/p1/genome.vcf.gz" "$TMP/p1/SIMULATED.vcf.gz"
+if go -i "$TMP/p1/SIMULATED.vcf.gz" -o "Cy Three" && ls "$W"/reports/Cy_Three_* >/dev/null 2>&1 \
+   && ! grep -q SIMULATED "$W"/reports/Cy_Three_*; then
+  pass "a VCF named after its sample gets a report, and the sample ID is not in it"
+else
+  fail "VCF named after its sample: $(tail -4 "$TMP/go.log" | tr '\n' ' ')"
+fi
+
 # Step 11 has to refuse a partial reference unless chromosomes are named.
 L="$W/reference/local_ancestry"; mkdir -p "$L"; echo "x	Europe" > "$L/sample_map.tsv"
 for c in $(seq 1 22); do for e in phased.bcf phased.bcf.csi gmap; do echo x > "$L/chr$c.$e"; done; done

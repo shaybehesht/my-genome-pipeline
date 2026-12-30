@@ -44,8 +44,15 @@ def note(level, check, msg):
     ISSUES.append({"level": level, "check": check, "message": msg})
 
 
+FOLDER = [None]       # results/NAME, set in main()
+
+
 def rel(p):
-    return os.path.relpath(p, REPO)
+    """A path for the report. The results folder is usually named after the
+    VCF, and labs name VCFs after the sample, so its real name stays out."""
+    p = os.path.relpath(p, REPO)
+    mine = os.path.join("results", FOLDER[0] or "")
+    return os.path.join("results", "NAME", p[len(mine) + 1:]) if FOLDER[0] and p.startswith(mine + os.sep) else p
 
 
 def tsv(path):
@@ -559,6 +566,7 @@ def main():
     R = os.path.join(REPO, "results", a.name)
     if not os.path.isdir(R):
         sys.exit(f"ERROR: no results folder at {R}")
+    FOLDER[0] = a.name
     a.json = a.json or os.path.join(R, "ancestry_report.json")
     ref = lambda p: os.path.join(REPO, "reference", p)
     # The global profile names no regional panel or qpAdm setup of its own. If
@@ -643,7 +651,7 @@ def main():
     old = keep_previous(html)
     os.replace(html + ".part", html)
     with open(os.path.join(R, "report_path.txt"), "w", encoding="utf-8") as fh:
-        fh.write(rel(html) + "\n")
+        fh.write(os.path.relpath(html, REPO) + "\n")
 
     print("Analyses")
     for i in INVENTORY:
