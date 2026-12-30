@@ -1,0 +1,53 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 6 * * 1"      # weekly: a new package version can break the install
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pinned:
+    name: pinned versions, ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, lock: envs/linux-64.lock }
+          - { os: macos-14, lock: envs/osx-arm64.lock }
+    defaults:
+      run:
+        shell: bash -el {0}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: mamba-org/setup-micromamba@v2
+        with:
+          environment-name: genome-pipeline
+          environment-file: ${{ matrix.lock }}
+      - run: pip install -r envs/requirements.txt
+      - run: bash tests/run_tests.sh
+
+  clean-install:
+    name: the README's install, from nothing
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash -el {0}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: mamba-org/setup-micromamba@v2
+        with:
+          environment-file: environment.yml
+      - run: bash scripts/08_qpadm.sh -I
+      - name: every tool the default pipeline needs is there
+        run: |
+          bash scripts/run_all.sh -i tests/data/test_genome.vcf.gz -o "Test Person" -d 2>&1 | tee plan.txt
+          grep -q "Dry run" plan.txt
+          ! grep -q "Missing tools" plan.txt
+      - run: bash tests/run_tests.sh

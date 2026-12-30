@@ -1,10 +1,12 @@
-# Environment for steps 1-7 and 12 -- everything except local ancestry
-# (steps 10, 11) and the ancient-DNA statistics (steps 8, 9), which need
-# tools that conflict with these and are installed separately. See the
-# Install section of README.md.
+# One environment for the whole pipeline: every step, on Linux and on Apple
+# Silicon Macs.
 #
 #   conda env create -f environment.yml
 #   conda activate genome-pipeline
+#   bash scripts/08_qpadm.sh -I        # once: ADMIXTOOLS2, for steps 8 and 9
+#
+# For the exact versions the results were checked with, use the lock files in
+# envs/ instead. See "Install" in README.md, which also covers Intel Macs.
 name: genome-pipeline
 channels:
   - conda-forge
@@ -18,6 +20,11 @@ dependencies:
   - plink2                # PCA, LD pruning, panel preparation
   - zstd                  # the panels are .tar.zst
   - curl                  # downloads in steps 2, 4, 5, 8, 9
+  - unzip                 # the genetic maps in step 10
+
+  # Local ancestry (steps 10 and 11).
+  - rfmix
+  - shapeit5
 
   # The analysis and the report.
   - numpy                 # aadr_build, ancestry_report, country_ancestry
@@ -26,6 +33,35 @@ dependencies:
   - scikit-learn          # the population classifier in step 3
   - scipy                 # build_terrain_assets
   - pillow                # build_terrain_assets
+
+  # qpAdm and Neanderthal ancestry (steps 8 and 9). ADMIXTOOLS2 itself is not
+  # on conda; these are everything it needs, so installing it compiles one
+  # package instead of sixty.
+  - r-base>=4.3
+  - cxx-compiler
+  - make
+  - r-abind
+  - r-cubelyr
+  - r-data.tree
+  - r-digest
+  - r-doparallel
+  - r-dplyr>=1.1
+  - r-furrr
+  - r-future
+  - r-ggplot2>=3.4
+  - r-igraph>=2.1
+  - r-jsonlite
+  - r-lobstr
+  - r-pgenlibr
+  - r-purrr
+  - r-quadprog
+  - r-rcpp
+  - r-rcpparmadillo
+  - r-readr
+  - r-stringi
+  - r-stringr
+  - r-tibble
+  - r-tidyr
 
   - pip
   - pip:
