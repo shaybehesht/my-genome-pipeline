@@ -2,9 +2,46 @@
 
 # my-genome-pipeline
 
+[![tests](https://github.com/shaybehesht/my-genome-pipeline/actions/workflows/tests.yml/badge.svg)](https://github.com/shaybehesht/my-genome-pipeline/actions/workflows/tests.yml)
+
 Explore your own whole-genome VCF and estimate your genetic ancestry, entirely
 on your own computer. Your genome is never uploaded anywhere; the only network
-traffic is downloading a public reference panel once.
+traffic is downloading public reference panels and software.
+
+> [!IMPORTANT]
+> **For research and education only.** This is not a medical or diagnostic tool,
+> has not been peer reviewed, and must not be used for health, legal or
+> identity decisions. Ancestry percentages are statistical similarity to the
+> people in a reference panel. If your population is missing from the panel,
+> your ancestry is reported under its neighbours' names. Read
+> [what has and has not been validated](docs/VALIDATION.md) before trusting a
+> number.
+
+## Install
+
+On an Apple Silicon Mac or Linux (WSL on Windows), with
+[conda](https://conda-forge.org/download/):
+
+```bash
+git clone https://github.com/shaybehesht/my-genome-pipeline.git
+cd my-genome-pipeline
+conda env create -f environment.yml && conda activate genome-pipeline
+bash scripts/08_qpadm.sh -I        # one R package, about a minute
+bash scripts/fetch_prebuilt.sh -u https://github.com/shaybehesht/my-genome-pipeline/releases/download/panels-v1
+```
+
+Then run it on your genome:
+
+```bash
+bash scripts/run_all.sh -i YOUR.vcf.gz -o "Your Name"
+```
+
+`bash tests/run_tests.sh` checks the setup on made-up data first, and adding
+`-d` to `run_all.sh` shows the plan without running it. Exact pinned versions
+are in [envs/](envs/README.md); Intel Macs, updating and leaving steps out are
+in [docs/INSTALL.md](docs/INSTALL.md).
+
+## How it works
 
 ![The twelve steps, in three layers: global, local and ancient ancestry, all ending in one HTML report](docs/pipeline.svg)
 
@@ -15,19 +52,20 @@ it in order — most people need only the first two rows.
 
 | If you want to | Go to |
 |---|---|
-| **Just run it** | [One command](#one-command), then [Install](#install) |
+| **Just run it** | [Install](#install), then [One command](#one-command) |
 | **Know how long it takes** | [How long it takes](#how-long-it-takes) |
 | **Skip the slow build** | [Skipping the slow part](#skipping-the-slow-part) |
 | **Know which dataset does what** | [docs/DATASETS.md](docs/DATASETS.md) — a table per step |
 | **See where a population came from** | [docs/POPULATIONS.md](docs/POPULATIONS.md) — every population, count and source paper |
 | **Understand one step in depth** | the per-step sections below, Step 1 onward |
+| **Know how far to trust it** | [docs/VALIDATION.md](docs/VALIDATION.md) — what was measured, and what was not |
 | **Know what it cannot tell you** | [What none of this can tell you](docs/DATASETS.md#what-none-of-this-can-tell-you) |
 | **Host your own panels** | [docs/HOSTING.md](docs/HOSTING.md) |
 | **Check the sources** | [Methods and references](#methods-and-references) |
 
 ## One command
 
-Install first ([below](#install)), then this is the whole thing:
+[Install](#install) first, then this is the whole thing:
 
 ```bash
 bash scripts/run_all.sh -i YOUR.vcf.gz -o "Your Name"
@@ -51,6 +89,23 @@ bash scripts/run_all.sh -i YOUR.vcf.gz -o "Your Name" -p iran
 
 It picks up where it left off, so you can stop it and run it again. The first
 run is long — see [How long it takes](#how-long-it-takes).
+
+**It reuses only what is provably yours.** Each finished step records the
+SHA-256 of your VCF, the sample ID, the profile and the reference panel. If any
+of them differs, that step runs again, and the plan says why. A results folder
+that belongs to another genome is refused: give the second person their own
+with `-n NAME`.
+
+| Option | What it does |
+|---|---|
+| `-n NAME` | Folder under `results/`, one per person (default: the VCF's file name) |
+| `-s ID` | Which sample, if the VCF holds several |
+| `-x "10 11"` | Leave steps out |
+| `-F` | Start again: deletes this person's results and intermediate files first |
+| `-R` | Rebuild the shared reference panels too (hours) |
+
+Reports are named `reports/Your_Name_PROFILE_ID.html`. An earlier report is set
+aside with its date, never overwritten.
 
 ### Choose a profile
 
@@ -257,7 +312,7 @@ each step reads and what you lose by skipping it, see
 | — | `scripts/build_ancestry_report.py` | Reads whatever steps 1–11 wrote and builds the single standalone HTML report. An analysis that was not run says "Analysis pending"; nothing is ever filled in | seconds |
 
 Contents: [Input](#what-input-it-accepts) · [Install](#install) ·
-[Quick start](#quick-start) · [Step 1](#step-1-explore-your-vcf) ·
+[Step 1](#step-1-explore-your-vcf) ·
 [Step 2](#step-2-prepare-the-reference-panel-once) ·
 [Step 3](#step-3-ancestry) · [Testing](#testing) ·
 [Troubleshooting](#troubleshooting) · [Methods and references](#methods-and-references) ·
@@ -279,80 +334,6 @@ Contents: [Input](#what-input-it-accepts) · [Install](#install) ·
   arrays, where a missing site was simply not measured.
 - **gVCFs** work, but their reference blocks are not used: they are treated
   like a regular VCF.
-
-## Install
-
-**The order is: install the tools, fetch the panels, then run.** The panels
-step is optional but saves about twelve hours; `run_all.sh` checks every tool
-it will need before it starts, so a missing one fails in seconds rather than
-hours in.
-
-```bash
-git clone https://github.com/shaybehesht/my-genome-pipeline.git
-cd my-genome-pipeline
-conda env create -f environment.yml          # 1. tools
-conda activate genome-pipeline
-bash scripts/fetch_prebuilt.sh -u https://github.com/shaybehesht/my-genome-pipeline/releases/download/panels-v1
-                                             # 2. panels (1.2 GB)
-bash scripts/run_all.sh -i YOUR.vcf.gz -o "Your Name"   # 3. run
-```
-
-The rest of this section is what those commands install, and what to add for
-the optional steps.
-
-A terminal (macOS or Linux; on Windows use WSL) and
-[conda](https://conda-forge.org/download/) (Miniforge recommended).
-
-```bash
-git clone https://github.com/shaybehesht/my-genome-pipeline.git
-cd my-genome-pipeline
-conda env create -f environment.yml
-conda activate genome-pipeline
-```
-
-That covers steps 1-7 and 12: bcftools, htslib, plink2, zstd, curl, Python,
-numpy, pandas, matplotlib, scipy, pillow, and `liftover` from pip.
-
-**Two analyses need more than that**, and `run_all.sh` checks for all of it
-before starting rather than failing hours in:
-
-| Steps | Needs | Install |
-|---|---|---|
-| 8, 9 — qpAdm, Neanderthal | R, then ADMIXTOOLS2 | `conda install -c conda-forge r-base`, then `bash scripts/08_qpadm.sh -I` (once) |
-| 10, 11 — local ancestry | rfmix, SHAPEIT5 | a separate environment, below |
-
-rfmix and SHAPEIT5 conflict with the main environment, so they get their own:
-
-```bash
-conda create -n rfmix -c bioconda -c conda-forge rfmix shapeit5 bcftools plink2
-```
-
-To run everything in one go, put both on PATH:
-
-```bash
-conda activate genome-pipeline
-export PATH="$(conda info --base)/envs/rfmix/bin:$PATH"
-```
-
-Skipping either is fine — the other analyses still run, and the report says
-which ones are missing rather than guessing at them.
-
-Run `conda activate genome-pipeline` in every new terminal. Step 1 alone only
-needs bcftools, so on a Mac `brew install bcftools` is enough to start.
-
-## Quick start
-
-```bash
-bash tests/run_tests.sh                                  # check the setup on made-up data
-bash scripts/run_all.sh -i /path/to/my_genome.vcf.gz -o "Your Name" -d   # see the plan
-bash scripts/run_all.sh -i /path/to/my_genome.vcf.gz -o "Your Name"      # run it
-```
-
-The last command does everything and writes `reports/Yours_Genome.html`. Add
-`-p iran` or `-p europe` for a regional panel and region-appropriate ancient
-models. That is the whole pipeline; the sections below cover running any step
-by itself, which is useful for re-running one analysis or changing its
-settings.
 
 ## Step 1: explore your VCF
 
@@ -466,8 +447,11 @@ bash scripts/03_ancestry.sh -i /path/to/my_genome.vcf.gz
 
 1. **Genotype matching.** Reads your genotypes at the panel's SNPs. A site
    absent from your VCF is taken as homozygous reference. A site that is
-   present but not PASS, not called, or has a different REF base is treated as
-   missing. `site_matching.tsv` shows the counts.
+   present but not PASS, not called, has a different REF base, or carries an
+   allele the panel does not have is treated as missing. All records at a site
+   are read together, so their order does not matter. `site_matching.tsv` shows
+   the counts. **If under 10% of sites are found, or a whole chromosome is
+   missing, it stops with an error and reports no percentages.**
 2. **Global PCA** of the reference plus your genome. Your genome is part of
    the decomposition rather than projected onto it afterwards, which avoids
    the known shrinkage of projected samples towards the centre.
@@ -1085,8 +1069,6 @@ them -- works out which alleles sit together on the same inherited chromosome.
 RFMix needs phased reference haplotypes and the public release is unphased.
 
 ```bash
-conda create -y -n rfmix -c bioconda -c conda-forge rfmix shapeit5 bcftools plink2
-conda activate rfmix
 bash scripts/10_prepare_local_ref.sh -c 22      # try one chromosome first
 bash scripts/10_prepare_local_ref.sh            # then all 22
 ```
@@ -1128,7 +1110,6 @@ or the Iranian plateau are forced into whichever group sits nearest.
 The only step here that reads your genome.
 
 ```bash
-conda activate rfmix
 bash scripts/11_local_ancestry.sh -i /path/to/your.vcf.gz
 ```
 
@@ -1254,6 +1235,12 @@ Uses only made-up data and writes nothing into the repo. It runs:
    minus-strand chain, the allele columns and every decoded genotype
    (`tests/check_aadr_panel.py`). The region files that ship with the repo
    are parsed too.
+5. The safety tests (`tests/test_safety.py`), and `run_all.sh` itself for two
+   made-up people whose files share a name and a sample ID, checking that
+   neither can get the other's results.
+
+GitHub runs all of this on Linux and macOS for every change, plus the install
+above from nothing.
 
 Run it after installing, and again after changing any script.
 
@@ -1284,14 +1271,16 @@ the nearest-population ranking stays reliable.
 
 | Problem | Fix |
 |---------|-----|
-| `bcftools not found`, `plink2 not found` | `conda activate genome-pipeline` (create it first: see [Install](#install)). |
+| `bcftools not found`, `plink2 not found` | `conda activate genome-pipeline` (create it first: see [Install](#install)). After an update: `conda env update -n genome-pipeline -f environment.yml`. |
 | `file not found` with a path containing spaces | Put the path in quotes. |
 | `this VCF is on GRCh37` | Lift it over to GRCh38, for example with the bcftools `+liftover` plugin (Genovese et al. 2024) or CrossMap, then rerun. |
 | Download stopped | Run step 2 again; it resumes. |
 | `MD5 mismatch` | Run step 2 again to resume. If it persists, delete the `.tar.zst` in `reference/PANEL/` and rerun. |
 | `no GRCh38 .psam found` | The archive layout may have changed. List it with `zstd -dc FILE.tar.zst \| tar -tf - \| head` and open an issue with the output. |
 | `could not find a group column` | Name the columns: `-g SuperPop -c Population` (use the names printed in the error). |
-| `under 10% of reference sites were found` | Check that the VCF is GRCh38 and that the right sample is used (`-s`). |
+| `not enough of your genome matches the reference panel` | The VCF is probably an exome, array data, one chromosome, or not on GRCh38, or `-s` names the wrong sample. Nothing is estimated on purpose. |
+| `results/NAME belongs to a different genome` | Someone else's results are in that folder. Use `-n` to choose another, or `-F` to delete them. |
+| `the phased reference ... is incomplete` | Run `fetch_prebuilt.sh` or step 10 again; finished chromosomes are kept. |
 | plink2 runs out of memory | Give it a limit: `-m 8000` (MB). |
 | `matplotlib not installed: skipped figures` | `conda activate genome-pipeline`; the tables and `summary.txt` are still written. |
 | `Harvard Dataverse ... is down` | The site that hosts the AADR has outages; [its status page](https://support.dataverse.harvard.edu/status) says when it is back. Run the same command again then, and finished steps are skipped. If you already have the whole 4 GB `v66.p1_HO.aadr.patch.PUB.geno`, put it in `reference/aadr_common/` and every step reads it instead. Its MD5 should be `9f9f0629f803835985bc38856e989995`. |
@@ -1428,7 +1417,8 @@ scripts/
                              combined_report.py (the combined page and its map),
                              country_ancestry.py (by country, by population),
                              qpadm_prep.py + qpadm_run.R (step 8),
-                             archaic_run.R (step 9)
+                             archaic_run.R (step 9),
+                             provenance.py (whose results are these?)
 resources/
   high-LD-regions-*.txt      long-range LD regions (GRCh38) and their source
   regions/                   region definitions for step 4
@@ -1439,7 +1429,9 @@ resources/
   world_land.json            coastlines for the map (Natural Earth, public domain)
 tests/                       self-test, synthetic data generators, checkers
   data/test_genome.vcf.gz    synthetic test VCF (no real person's data)
-environment.yml              conda environment
+docs/                        datasets, populations, validation, install details
+environment.yml              conda environment; envs/ has exact pinned versions
+CITATION.cff                 how to cite this
 results/                     your outputs (git-ignored)
 reference/                   downloaded panels (git-ignored)
 ```
@@ -1480,6 +1472,9 @@ panels have their own terms, and they are not all the same:
 step. If you publish anything based on this, cite the underlying data and
 methods papers — rfmix, ADMIXTOOLS2, plink2, SHAPEIT5 and bcftools are other
 people's work, and this repository is only the wiring between them.
+
+To cite this pipeline itself, use [CITATION.cff](CITATION.cff) or the "Cite
+this repository" button.
 
 Nothing here is a medical or clinical tool. It estimates ancestry, which is a
 statistical statement about reference populations, not a fact about you or your

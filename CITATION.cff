@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: >-
+  If you use this pipeline, please cite it, and also cite the reference data
+  and methods it depends on. README.md lists them under "Methods and references".
+title: my-genome-pipeline
+type: software
+abstract: >-
+  Estimates global, regional, local and ancient genetic ancestry from one
+  whole-genome VCF, entirely on the user's own computer.
+authors:
+  - family-names: Beheshti
+    given-names: Shaghayegh
+repository-code: https://github.com/shaybehesht/my-genome-pipeline
+license: MIT
+keywords:
+  - genomics
+  - population genetics
+  - genetic ancestry
+  - local ancestry
+  - ancient DNA
