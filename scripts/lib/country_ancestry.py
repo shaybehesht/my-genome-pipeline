@@ -28,8 +28,8 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from ancestry import (Bed, admixture_em, group_frequencies, log,  # noqa: E402
-                      match_genotypes, norm_chrom, reference_bases)
+from ancestry import (Bed, admixture_em, discard, group_frequencies, log,  # noqa: E402
+                      match_genotypes, norm_chrom, reference_bases, require_overlap)
 
 
 def _step_batch(Q, g, F, Fc, W2, Wt):
@@ -301,6 +301,7 @@ def main():
 
     rng = np.random.default_rng(a.seed)
     os.makedirs(a.out, exist_ok=True)
+    discard(a.out, "by_country.tsv", "by_population.tsv", "summary.txt", "report.html")
 
     prefix = os.path.join(a.ref, "ref")
     if not os.path.exists(prefix + ".bed"):
@@ -332,9 +333,7 @@ def main():
     obs = ~np.isnan(user)
     n_called = int(np.sum(pd.Series(status).str.startswith("called").to_numpy()))
     log(f"  {n_records} records read, {int(obs.sum())} sites usable")
-    if obs.sum() < 0.1 * bed.m:
-        die("under 10% of the panel's sites are usable. Is this the right "
-            "calls file for this panel?")
+    require_overlap(bed.bim["chrom"], status)
 
     usable = (~ref["admixed"]) & (ref["country"] != "")
     excluded_pops = sorted(set(ref.loc[ref["admixed"], "population"]))

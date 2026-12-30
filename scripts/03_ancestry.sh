@@ -105,8 +105,9 @@ mkdir -p "$WORK"
 awk -v p="$PREFIX" 'BEGIN { OFS = "\t" } { c = $1; sub(/^chr/, "", c); print p c, $4 }' \
   "$REF/ref.bim" > "$WORK/sites.tsv"
 log "Reading your genotypes at $(wc -l < "$WORK/sites.tsv" | tr -d ' ') reference sites (about a minute)..."
-bcftools query -s "$SAMPLE" -T "$WORK/sites.tsv" \
-  -f '%CHROM\t%POS\t%REF\t%ALT\t%FILTER\t[%GT]\n' "$INPUT" > "$WORK/calls_at_reference_sites.tsv"
+source "$SCRIPT_DIR/lib/files.sh"
+read_calls "$INPUT" "$SAMPLE" "$WORK/sites.tsv" "$WORK/calls_at_reference_sites.tsv" \
+  || die "could not read your genotypes from $INPUT"
 
 # ---------------------------------------------------------------- 2. analysis
 ARGS=(--ref "$REF/ref" --labels "$REF/labels.tsv" --calls "$WORK/calls_at_reference_sites.tsv"

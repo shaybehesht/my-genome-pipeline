@@ -39,7 +39,8 @@ Usage: bash scripts/$(basename "$0") -i INPUT.vcf.gz [options]
              (default: reference/local_ancestry)
   -o DIR     Output directory (default: results/<name>/11_local_ancestry)
   -s NAME    Sample name in the VCF (default: the first one)
-  -c LIST    Chromosomes, e.g. "22" or "1 2 3" (default: whatever step 10 built)
+  -c LIST    Chromosomes, e.g. "22" or "1 2 3" (default: all 22, and it stops
+             if step 10 has not finished every one of them)
   -G N       Generations since admixture, RFMix's -G (default: $GENS)
   -w F       CRF window size in cM, RFMix's -c (default: $WINDOW)
   -N N       Random forest terminal node size (default: $NODE_SIZE)
@@ -80,9 +81,9 @@ die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 [[ -n $INPUT ]] || { usage >&2; die "-i is required"; }
 [[ -f $INPUT ]] || die "no such file: $INPUT"
 for t in bcftools rfmix SHAPEIT5_phase_common; do
-  command -v $t >/dev/null 2>&1 || die "$t not found. Install with:
-  conda create -n rfmix -c bioconda -c conda-forge rfmix shapeit5 bcftools plink2
-then activate it:  conda activate rfmix"
+  command -v $t >/dev/null 2>&1 || die "$t not found. Run:
+  conda env update -n genome-pipeline -f environment.yml
+  conda activate genome-pipeline"
 done
 
 [[ -n $REFDIR ]] || REFDIR="$REPO_DIR/reference/local_ancestry"
@@ -91,10 +92,14 @@ done
 [[ -n $OUTDIR ]] || OUTDIR="$REPO_DIR/results/$NAME/11_local_ancestry"
 
 if [[ -z $CHROMS ]]; then
-  CHROMS=$(ls "$REFDIR"/chr*.phased.bcf 2>/dev/null \
-    | sed -e 's|.*/chr||' -e 's|\.phased\.bcf$||' | sort -n | tr '\n' ' ')
+  # Percentages from part of a genome look exactly like percentages from all
+  # of it, so a partial reference has to be asked for by name.
+  CHROMS=$(seq 1 22 | tr '\n' ' ')
+  GONE=$("$PYTHON" -I "$SCRIPT_DIR/lib/provenance.py" missing-chroms "$REFDIR")
+  [[ -z $GONE ]] || die "the phased reference in $REFDIR is incomplete. Missing or unfinished: chromosome $GONE.
+Run step 10 or scripts/fetch_prebuilt.sh again to finish it, or name the
+chromosomes you want with -c."
 fi
-[[ -n ${CHROMS// /} ]] || die "no phased chromosomes in $REFDIR; run step 10"
 log "chromosomes: $CHROMS"
 
 mkdir -p "$OUTDIR/work"
@@ -102,6 +107,7 @@ mkdir -p "$OUTDIR/work"
 # This is the one step that jumps from chromosome to chromosome instead of
 # reading straight through, so it is the one step that needs an index.
 source "$SCRIPT_DIR/lib/files.sh"
+ORIGINAL=$INPUT
 INPUT=$(indexed_vcf "$INPUT" "$REPO_DIR/results/$NAME/01_explore/$NAME.bgzf.vcf.gz" \
   "$OUTDIR/work/input.bgzf.vcf.gz" "$THREADS") \
   || die "could not make an indexed copy of $INPUT; is the file complete?"
@@ -124,17 +130,39 @@ CHR_STYLE=$(bcftools view -h "$INPUT" \
 PREFIX=""
 [[ $CHR_STYLE == chr* ]] && PREFIX="chr"
 
+# ------------------------------------------------- whose files are in here?
+# Every chromosome's files carry a note of the genome, sample, reference and
+# settings they came from. Anything without a matching note is deleted before
+# work starts: it may be another person's, and a half-replaced folder would be
+# summarised as if it were one genome.
+KEY=$(genome_key "$ORIGINAL" "$SAMPLE") || die "could not identify the sample in $ORIGINAL"
+MAP_ID=$(sites_key "$REFDIR/sample_map.tsv")
+SETTINGS="G$GENS c$WINDOW n$NODE_SIZE balance$BALANCE"
+chrom_note() {
+  [[ -s "$REFDIR/chr$1.phased.bcf" ]] || { echo "no reference"; return 0; }
+  printf '%s\t%s\t%s\t%s\n' "$KEY" "$MAP_ID" "$SETTINGS" \
+    "$(bcftools index -n "$REFDIR/chr$1.phased.bcf" 2>/dev/null) variants, $(wc -c < "$REFDIR/chr$1.phased.bcf" | tr -d ' ') bytes"
+}
+rm -f "$OUTDIR/segments.tsv" "$OUTDIR/report.html" "$OUTDIR/summary.txt" "$OUTDIR/work/balanced.tsv" "$OUTDIR/work/balanced.txt"
+for c in $(seq 1 22); do
+  note="$OUTDIR/work/chr$c.from"
+  if [[ $FORCE -eq 1 || ! -s $note || "$(cat "$note")" != "$(chrom_note "$c")" ]]; then
+    rm -f "$OUTDIR/chr$c".* "$OUTDIR/work/chr$c".*
+  fi
+done
+
 for c in $CHROMS; do
   REF="$REFDIR/chr${c}.phased.bcf"
-  [[ -s $REF ]] || { log "chr$c: no phased reference, skipping"; continue; }
+  [[ -s $REF && -s $REF.csi ]] || die "chr$c: no finished phased reference in $REFDIR; run step 10"
   OUT="$OUTDIR/work/chr${c}"
+  chrom_note "$c" > "$OUT.from"
   if [[ $FORCE -eq 0 && -s "$OUTDIR/chr${c}.msp.tsv" ]]; then
     log "chr$c already done, skipping (-F redoes it)"
     continue
   fi
 
   # ---------------------------------------------------- your genotypes
-  if [[ ! -s "$OUT.query.vcf.gz" ]]; then
+  if [[ ! -s "$OUT.query.vcf.gz.tbi" ]]; then      # the index is written last
     log "chr$c: reading your genotypes at the reference's sites"
     # Two spellings of the same sites. The reference may call this chromosome
     # "22" while your VCF calls it "chr22"; each file has to be addressed in
@@ -163,6 +191,16 @@ for c in $CHROMS; do
     fi
     bcftools index -f -t "$OUT.named.vcf.gz"
 
+    # Filling is only honest when the file really covers this chromosome.
+    # With nothing to go on it would invent a person with no variants.
+    want=$(wc -l < "$OUT.sites.ref" | tr -d ' ')
+    mine=$(bcftools query -f '%POS\n' "$OUT.named.vcf.gz" | sort -u | wc -l | tr -d ' ')
+    if [[ $mine -lt $(( want / 10 )) ]]; then
+      rm -f "$OUT".*
+      die "chr$c: your VCF has a variant at only $mine of $want reference sites, too few to
+paint. Check that it is a whole genome on GRCh38 and that -s names the right sample."
+    fi
+
     # Absent sites in a whole-genome VCF are homozygous reference, so fill them
     # in rather than dropping them: RFMix needs a call at every site the
     # reference has, and a gappy query weakens every window it falls in.
@@ -176,7 +214,6 @@ for c in $CHROMS; do
 
     # The whole point of the fill is that these two now agree. If they do not,
     # phasing would report "No variants to be phased" several minutes later.
-    want=$(wc -l < "$OUT.sites.ref" | tr -d ' ')
     have=$(bcftools index -n "$OUT.query.vcf.gz")
     if [[ $have -lt $(( want * 9 / 10 )) ]]; then
       die "chr$c: only $have of $want reference sites made it into your query file"
@@ -185,7 +222,7 @@ for c in $CHROMS; do
   fi
 
   # ---------------------------------------------------- phase you
-  if [[ ! -s "$OUT.phased.bcf" ]]; then
+  if [[ ! -s "$OUT.phased.bcf.csi" ]]; then
     log "chr$c: phasing you against the reference"
     SHAPEIT5_phase_common --input "$OUT.query.vcf.gz" --reference "$REF" \
       --map "$REFDIR/chr${c}.gmap" --region "$c" \
@@ -224,7 +261,7 @@ with open(out + "/balanced.tsv", "w", encoding="utf-8") as fh:
 print(f"  balanced to {cap} individuals per group, {len(keep)} in total")
 PYEOF
     fi
-    if [[ ! -s "$OUT.ref.bcf" ]]; then
+    if [[ ! -s "$OUT.ref.bcf.csi" ]]; then
       bcftools view -S "$OUTDIR/work/balanced.txt" -Ob -o "$OUT.ref.bcf" "$REF" 2>/dev/null \
         || die "could not subset the reference for chr$c"
       bcftools index -f "$OUT.ref.bcf"
@@ -241,9 +278,12 @@ PYEOF
     -g "$OUT.rfmix.map" -o "$OUT" --chromosome="$c" \
     -G "$GENS" -c "$WINDOW" -n "$NODE_SIZE" --n-threads="$THREADS" \
     >"$OUT.rfmix.log" 2>&1 || die "RFMix failed for chr$c; see $OUT.rfmix.log"
-  for ext in msp.tsv fb.tsv rfmix.Q; do
-    [[ -s "$OUT.$ext" ]] && cp "$OUT.$ext" "$OUTDIR/chr${c}.$ext"
+  # The .msp file marks the chromosome as done, so it goes last.
+  for ext in fb.tsv rfmix.Q msp.tsv; do
+    [[ -s "$OUT.$ext" ]] && cp "$OUT.$ext" "$OUTDIR/chr${c}.$ext.part" \
+      && mv "$OUTDIR/chr${c}.$ext.part" "$OUTDIR/chr${c}.$ext"
   done
+  [[ -s "$OUTDIR/chr${c}.msp.tsv" ]] || die "RFMix wrote no segments for chr$c; see $OUT.rfmix.log"
   log "chr$c: done"
 done
 

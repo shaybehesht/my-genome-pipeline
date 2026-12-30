@@ -12,6 +12,7 @@ Usage: python3 scripts/build_ancestry_report.py --name NAME --owner "First Last"
 import argparse
 import csv
 import datetime as dt
+import hashlib
 import json
 import math
 import os
@@ -22,7 +23,9 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, "lib"))
 import parse_rfmix  # noqa: E402
+import provenance  # noqa: E402
 
 WORLD_NAMES = {"MID": "Middle East", "CSA": "Central & South Asia", "EUR": "Europe",
                "EAS": "East Asia", "AMR": "Americas", "AFR": "Africa"}
@@ -490,6 +493,57 @@ def first_existing(*panels):
     return next((p for p in paths if os.path.isdir(p)), paths[0])
 
 
+def own_results(R, profile):
+    """A function giving a step's folder, or a path that does not exist when
+    those results are not proven to belong to this genome and profile."""
+    bad = provenance.unverified(R, profile)
+    if bad is None:
+        note("warning", "provenance", "These steps were not run by run_all.sh, so nothing proves that every result comes "
+             "from the same genome and profile. Run run_all.sh to be sure.")
+    else:
+        note("pass", "provenance", "Every result shown was checked against the genome file, sample, profile and reference it came from")
+
+    def folder(step):
+        path = os.path.join(R, provenance.OUTPUTS[step][0])
+        if not bad or step not in bad:
+            return path
+        if os.path.isdir(path):
+            note("info" if "not part of" in bad[step] else "warning", "provenance",
+                 f"Step {step} results were left out of this report: {bad[step]}")
+        return path + " (left out)"
+    return folder
+
+
+def slug(text):
+    """A file-name-safe form that keeps letters of any language."""
+    return re.sub(r"[^\w-]+", "_", text).strip("_") or "genome"
+
+
+def report_path(owner, name, profile, R):
+    """reports/<Full_Name>_<profile>_<id>.html
+
+    The first name alone is shared by too many people. The ID is six letters
+    of a one-way hash, so two people with the same full name stay apart and
+    the sample ID does not travel in the file name.
+    """
+    own = provenance.read_json(os.path.join(R, ".provenance", "owner.json")) or {"genome": name, "sample": ""}
+    tag = hashlib.sha256(f"{own['genome']}\t{own['sample']}".encode()).hexdigest()[:6]
+    return os.path.join(REPO, "reports", f"{slug(owner)}_{profile}_{tag}.html")
+
+
+def keep_previous(path):
+    """Set an existing report aside instead of overwriting it."""
+    if not os.path.exists(path):
+        return None
+    base, ext = os.path.splitext(path)
+    when = dt.datetime.fromtimestamp(os.path.getmtime(path)).strftime("%Y-%m-%d_%H%M%S")
+    old, n = f"{base}_{when}{ext}", 2
+    while os.path.exists(old):
+        old, n = f"{base}_{when}_{n}{ext}", n + 1
+    os.rename(path, old)
+    return old
+
+
 # ---------------------------------------------------------------- main
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -499,7 +553,7 @@ def main():
                     help="the profile the results were made with; it decides which regional panel "
                          "and qpAdm setup the results are read against (default: iran)")
     ap.add_argument("--json", help="default: results/NAME/ancestry_report.json, so two people never share a file")
-    ap.add_argument("--html", help="default: reports/<First>s_Genome.html")
+    ap.add_argument("--html", help="default: reports/<Full_Name>_<profile>_<id>.html; an earlier report is kept, not overwritten")
     ap.add_argument("--template", default=os.path.join(REPO, "resources/report/template.html"))
     a = ap.parse_args()
     R = os.path.join(REPO, "results", a.name)
@@ -514,8 +568,11 @@ def main():
     regional_panel = "aadr_iran" if a.profile == "global" else f"aadr_{a.profile}"
     j = lambda p: os.path.join(R, p)
 
-    qc = keyval(j("01_explore/summary.tsv"))
-    inventory(1, "VCF quality summary", j("01_explore/summary.tsv"), bool(qc))
+    step = own_results(R, a.profile)
+    d1, d8, d9, d11 = step("1"), step("8"), step("9"), step("11")
+    d5 = step("5")
+    qc = keyval(os.path.join(d1, "summary.tsv"))
+    inventory(1, "VCF quality summary", os.path.join(d1, "summary.tsv"), bool(qc))
     if qc.get("build") == "GRCh38":
         note("pass", "assembly", f"The genome is on GRCh38 ({qc.get('build_evidence', 'step 1')})")
     else:
@@ -526,18 +583,18 @@ def main():
     version = f"AADR {v.group(1)}, Human Origins" if v else "AADR, version unknown"
     lp = local_panel()
 
-    world = build_global(j("03_ancestry"), "world", "HGDP + 1000 Genomes panel", "World panel", ref("hgdp1kgp"), j("07_countries"), WORLD_NAMES, anno, lp, 3)
-    regional = build_global(j("04_regional"), "regional", "AADR regional panel", "Regional panel", ref(regional_panel), j("07_countries_regional"), {}, anno, lp, 4)
-    local = build_local(j("11_local_ancestry"), lp) if os.path.isdir(j("11_local_ancestry")) else None
-    if local is None and not os.path.isdir(j("11_local_ancestry")):
-        inventory(11, "RFMix local ancestry", j("11_local_ancestry"), False)
+    world = build_global(step("3"), "world", "HGDP + 1000 Genomes panel", "World panel", ref("hgdp1kgp"), step("7"), WORLD_NAMES, anno, lp, 3)
+    regional = build_global(step("4b"), "regional", "AADR regional panel", "Regional panel", ref(regional_panel), step("7b"), {}, anno, lp, 4)
+    local = build_local(d11, lp) if os.path.isdir(d11) else None
+    if local is None and not os.path.isdir(d11):
+        inventory(11, "RFMix local ancestry", d11, False)
     # Step 5 records which source list it used; older results all used this one.
-    used = j("05_deep_ancestry/source_list.txt")
+    used = os.path.join(d5, "source_list.txt")
     sources = open(used, encoding="utf-8").read().strip() if os.path.exists(used) else "west_eurasia_full"
     panels = [f"aadr_sources_{sources}"] + (["aadr_sources_full"] if sources == "west_eurasia_full" else [])
-    mixture = build_mixture(j("05_deep_ancestry"), first_existing(*panels), anno, version)
-    qpadm = build_qpadm(j("08_qpadm"), ref(qpadm_panel), qpadm_cfg, anno, version)
-    archaic = build_archaic(j("09_archaic"))
+    mixture = build_mixture(d5, first_existing(*panels), anno, version)
+    qpadm = build_qpadm(d8, ref(qpadm_panel), qpadm_cfg, anno, version)
+    archaic = build_archaic(d9)
 
     not_run = ["unsupervised ADMIXTURE across a range of K", "runs of homozygosity"]
     if qc.get("records_MT") == "0":
@@ -554,7 +611,7 @@ def main():
         "owner": {"name": a.owner, "first": first, "initials": "".join(w[0] for w in a.owner.split())[:2].upper()},
         "assembly": qc.get("build"), "demo": False,
         "qc": {"records": q("records"), "snvs": q("type_SNV"), "indels": q("type_indel"), "depth": q("dp_median"), "ts_tv": q("ts_tv"),
-               "het_hom": q("het_hom_alt_ratio"), "gq": q("gq_median"), "source": rel(j("01_explore/summary.tsv"))} if qc else None,
+               "het_hom": q("het_hom_alt_ratio"), "gq": q("gq_median"), "source": rel(os.path.join(d1, "summary.tsv"))} if qc else None,
         "global": {"models": [m for m in (world, regional) if m]}, "local": local,
         "ancient": {"mixture": mixture, "qpadm": qpadm, "archaic": archaic}, "aadr": version,
         "not_run": not_run,
@@ -569,7 +626,7 @@ def main():
     with open(a.json, "w") as fh:
         fh.write(text)
 
-    html = a.html or os.path.join(REPO, "reports", re.sub(r"\W", "", first) + "s_Genome.html")
+    html = os.path.abspath(a.html or report_path(a.owner, a.name, a.profile, R))
     os.makedirs(os.path.dirname(html), exist_ok=True)
     tpl = open(a.template, encoding="utf-8").read()
     assets = open(os.path.join(REPO, "resources/report/map_assets.json")).read()
@@ -581,8 +638,12 @@ def main():
         script = open(os.path.join(REPO, "resources/report/highlight.js"), encoding="utf-8").read()
         head, end, tail = tpl.rpartition("</body>")
         tpl = f"{head}<script>\n{script}</script>\n{end}{tail}"
-    with open(html, "w", encoding="utf-8") as fh:
+    with open(html + ".part", "w", encoding="utf-8") as fh:
         fh.write(tpl)
+    old = keep_previous(html)
+    os.replace(html + ".part", html)
+    with open(os.path.join(R, "report_path.txt"), "w", encoding="utf-8") as fh:
+        fh.write(rel(html) + "\n")
 
     print("Analyses")
     for i in INVENTORY:
@@ -591,6 +652,8 @@ def main():
     for i in ISSUES:
         print(f"  {i['level']:8}{i['check']}: {i['message']}")
     print(f"\nData:   {a.json}\nReport: {html} ({os.path.getsize(html)/1e6:.1f} MB)")
+    if old:
+        print(f"Kept:   {old} (the previous report)")
     if any(i["level"] == "error" for i in ISSUES):
         print("There are errors above. The report was still written and lists them.", file=sys.stderr)
 

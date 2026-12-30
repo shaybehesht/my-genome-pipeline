@@ -13,7 +13,9 @@ Methods
      the reference file's A1 allele. A site absent from the VCF is taken as
      homozygous reference, because a single-sample WGS VCF lists only
      non-reference sites. A site that is present but not PASS, not called,
-     or whose REF base differs is treated as missing.
+     or whose REF base differs is treated as missing. Every record at a site
+     is read together, so a multiallelic site split over several lines gives
+     the same answer in any order. Too little overlap is an error.
   2. PCA. Genotypes are standardised with reference allele frequencies, and a
      relationship matrix is built over the reference samples plus the
      genome. Its top eigenvectors are the PCs. Because the genome is part of
@@ -96,14 +98,34 @@ def reference_bases(bim):
 
 
 # ------------------------------------------------------------------ genotype matching
+ABSENT = "absent: filled as hom-ref"
+
+# An absent site is read as homozygous reference, so a VCF that has nothing to
+# do with the panel does not look empty: it looks like a complete genome with
+# no variants, and every estimator downstream will happily return percentages
+# for it. These are the lines below which the answer is refused instead.
+#
+# Every one of the 3,330 people in the HGDP + 1000 Genomes panel is
+# non-reference at 45-51% of its sites (docs/VALIDATION.md). A GRCh37 file read as GRCh38, an exome, a
+# single chromosome or an empty file all land in the low single digits.
+MIN_CALLED_FRACTION = 0.10
+MAX_REF_MISMATCH = 0.10      # of the sites where a record was found
+MIN_CHROM_SITES = 100        # panel sites a chromosome needs before it is judged
+MIN_CHROM_CALLED = 0.02
+AUTOSOMES = {str(c) for c in range(1, 23)}
+
+
 def match_genotypes(bim, ref_base, calls_path):
+    """A1 counts at every panel SNP, their status, and the records matched.
+
+    All records at a position are collected before any is interpreted, so the
+    result cannot depend on the order they appear in the file.
+    """
     a1 = bim["a1"].str.upper().to_numpy()
     a2 = bim["a2"].str.upper().to_numpy()
     usable = (a1 == ref_base) | (a2 == ref_base)
-    filled = np.where(a1 == ref_base, 2.0, 0.0)          # homozygous reference
-    counts = filled.copy()
-    status = np.array(["absent: filled as hom-ref"] * len(bim), dtype=object)
-    simple_set = np.zeros(len(bim), dtype=bool)
+    counts = np.where(a1 == ref_base, 2.0, 0.0)          # homozygous reference
+    status = np.array([ABSENT] * len(bim), dtype=object)
 
     keys = {}
     for i, (c, p) in enumerate(zip(bim["chrom"].map(norm_chrom), bim["pos"].astype(str))):
@@ -111,42 +133,114 @@ def match_genotypes(bim, ref_base, calls_path):
 
     calls = pd.read_csv(calls_path, sep="\t", header=None, dtype=str, keep_default_na=False,
                         names=["chrom", "pos", "ref", "alt", "filter", "gt"])
+    at_site = {}
     n_records = 0
     for c, p, r, alt, filt, gt in calls.itertuples(index=False):
-        idxs = keys.get(f"{norm_chrom(c)}:{p}")
-        if not idxs:
-            continue
-        n_records += 1
-        r = r.upper()
-        simple = len(r) == 1
-        for i in idxs:
-            if simple_set[i] or (status[i] != "absent: filled as hom-ref" and not simple):
-                continue  # keep the first SNV-style record for this site
-            val, st = genotype_from_record(r, alt.upper(), filt, gt, a1[i], ref_base[i])
-            counts[i], status[i] = val, st
-            simple_set[i] = simple
+        key = f"{norm_chrom(c)}:{p}"
+        if key in keys:
+            n_records += 1
+            at_site.setdefault(key, []).append((r.upper(), alt.upper(), filt, gt))
+    for key, records in at_site.items():
+        for i in keys[key]:
+            counts[i], status[i] = genotype_from_records(records, a1[i], a2[i], ref_base[i])
     counts[~usable] = np.nan
     status[~usable] = "unusable reference alleles"
     return counts, status, n_records
 
 
-def genotype_from_record(ref, alt, filt, gt, a1, ref_base):
-    if filt not in ("PASS", "."):
+def genotype_from_records(records, a1, a2, ref_base):
+    """Copies of a1 at one site, from every VCF record that starts there.
+
+    One site can be spread over several records. A caller, or
+    `bcftools norm -m -`, may write a person who is G/T at an A site as two
+    lines, A>G 0/1 and A>T 0/1. Neither line alone is the genotype. So count
+    how many of the two chromosomes carry each non-reference base across all
+    the lines; whatever is left over carries the reference base.
+
+    Anything that does not add up to one diploid genotype made of the panel's
+    two alleles is missing. It is never guessed.
+    """
+    # A deletion or insertion anchored here leaves this base alone, so SNV
+    # records decide when there are any.
+    simple = [r for r in records if len(r[0]) == 1]
+    deciding = simple or records
+    if any(filt not in ("PASS", ".") for _, _, filt, _ in deciding):
         return np.nan, "missing: not PASS"
-    if ref[0] != ref_base:
+    if any(ref[0] != ref_base for ref, _, _, _ in deciding):
         return np.nan, "missing: REF does not match reference"
-    idx = GT_SPLIT.split(gt)
-    if len(idx) != 2 or "." in idx or "" in idx:
-        return np.nan, "missing: no call or not diploid"
-    alleles = [ref] + alt.split(",")
-    bases = []
-    for k in idx:
-        k = int(k)
-        if k >= len(alleles) or alleles[k] in ("*", ".") or alleles[k].startswith("<"):
-            return np.nan, "missing: symbolic allele"
-        bases.append(alleles[k][0])
-    count = float(sum(b == a1 for b in bases))
-    return count, "called"
+
+    copies = {}                      # (REF, ALT) -> chromosomes carrying it
+    claims = []                      # what each record says about the others
+    for ref, alt, _, gt in deciding:
+        idx = GT_SPLIT.split(gt)
+        dots = idx.count(".")
+        if len(idx) != 2 or "" in idx or (dots and len(deciding) == 1):
+            return np.nan, "missing: no call or not diploid"
+        alleles = [ref] + alt.split(",")
+        here = {}
+        for k in idx:
+            if k == ".":
+                continue
+            k = int(k)
+            if k >= len(alleles) or alleles[k] in ("*", ".") or alleles[k].startswith("<"):
+                return np.nan, "missing: symbolic allele"
+            if k:
+                here[(ref, alleles[k])] = here.get((ref, alleles[k]), 0) + 1
+        if dots:                     # "." says: another record has this allele
+            claims.append(dots + sum(here.values()))
+        for allele, n in here.items():
+            if copies.setdefault(allele, n) != n:
+                return np.nan, "missing: records disagree"
+
+    carried = sum(copies.values())
+    if carried > 2 or any(c != carried for c in claims):
+        return np.nan, "missing: records disagree"
+    bases = [ref_base] * (2 - carried)
+    for (_, alt), n in copies.items():
+        bases += [alt[0]] * n
+    if any(b not in (a1, a2) for b in bases):
+        return np.nan, "missing: allele not in the panel"
+    return float(sum(b == a1 for b in bases)), "called"
+
+
+def overlap_problem(chroms, status, min_called=MIN_CALLED_FRACTION):
+    """Why these genotypes cannot support an estimate, or None if they can."""
+    status = np.asarray(status, dtype=object)
+    n = len(status)
+    called = status == "called"
+    share = called.sum() / max(n, 1)
+    if share < min_called:
+        return (f"only {called.sum():,} of {n:,} reference sites ({100 * share:.1f}%) have a usable "
+                f"genotype in your VCF; at least {100 * min_called:.0f}% are needed")
+    wrong = int((status == "missing: REF does not match reference").sum())
+    found = int((status != ABSENT).sum())
+    if wrong > MAX_REF_MISMATCH * found:
+        return (f"the REF base disagrees with the reference panel at {wrong:,} of {found:,} sites, "
+                "which means a different genome build")
+    chroms = np.asarray([norm_chrom(c) for c in chroms], dtype=object)
+    # Autosomes only: X and Y depend on the person, and are often named apart.
+    empty = [c for c in dict.fromkeys(chroms)
+             if c in AUTOSOMES and (chroms == c).sum() >= MIN_CHROM_SITES
+             and called[chroms == c].mean() < min(MIN_CHROM_CALLED, min_called)]
+    if empty:
+        return ("your VCF has almost no calls on chromosome " + ", ".join(empty) +
+                ", which would be read as homozygous reference from end to end")
+    return None
+
+
+def require_overlap(chroms, status, min_called=MIN_CALLED_FRACTION):
+    """Stop, before anything is estimated, when the overlap is insufficient."""
+    why = overlap_problem(chroms, status, min_called)
+    if why:
+        sys.exit(f"ERROR: not enough of your genome matches the reference panel: {why}.\n"
+                 "No ancestry was estimated. Check that the VCF is a whole genome (not an exome, an "
+                 "array or a single chromosome), that it is on GRCh38, and that -s names the right sample.")
+
+
+def discard(folder, *names):
+    """Remove an earlier run's answers, so a run that stops cannot leave them."""
+    for name in names:
+        Path(folder, name).unlink(missing_ok=True)
 
 
 # ------------------------------------------------------------------ PCA
@@ -275,6 +369,8 @@ def main():
 
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
+    discard(out, "ancestry_proportions.tsv", "results.json", "summary.txt", "report.html",
+            "nearest_populations.tsv", "group_probabilities.tsv", "pca_global.tsv")
     rng = np.random.default_rng(a.seed)
 
     log("Loading the reference panel...")
@@ -293,15 +389,13 @@ def main():
     match = pd.Series(status).value_counts().rename_axis("status").reset_index(name="sites")
     match.to_csv(out / "site_matching.tsv", sep="\t", index=False)
     n_called = int((status == "called").sum())
-    n_filled = int((status == "absent: filled as hom-ref").sum())
+    n_filled = int((status == ABSENT).sum())
     n_missing = int(np.isnan(user).sum())
     a1_is_ref = bed.bim["a1"].str.upper().to_numpy() == ref_base
     nonref = np.where(a1_is_ref, 2 - user, user)
     nonref_frac = float(np.mean(nonref[~np.isnan(nonref)] > 0))
     log(f"  {n_called} sites called, {n_filled} filled as hom-ref, {n_missing} missing")
-    if n_called < 0.1 * bed.m:
-        log("  WARNING: under 10% of reference sites were found in your VCF. Check that it is GRCh38 "
-            "and that step 3 used the right sample.")
+    require_overlap(bed.bim["chrom"], status)
     snp_all = np.arange(bed.m)
 
     # 2. global PCA ---------------------------------------------------------------

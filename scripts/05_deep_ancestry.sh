@@ -160,9 +160,9 @@ mkdir -p "$OUTDIR/work"
 log "Reading your genotypes at the shared sites (sample: $SAMPLE)"
 awk -v p="$PREFIX" 'BEGIN {OFS="\t"} {print p$1, $4}' "$REF/ref.bim" \
   | sort -k1,1 -k2,2n > "$OUTDIR/work/sites.tsv"
-bcftools query -s "$SAMPLE" -T "$OUTDIR/work/sites.tsv" \
-  -f '%CHROM\t%POS\t%REF\t%ALT\t%FILTER\t[%GT]\n' "$INPUT" \
-  > "$OUTDIR/work/calls.tsv"
+source "$SCRIPT_DIR/lib/files.sh"
+read_calls "$INPUT" "$SAMPLE" "$OUTDIR/work/sites.tsv" "$OUTDIR/work/calls.tsv" \
+  || die "could not read your genotypes from $INPUT"
 log "  $(wc -l < "$OUTDIR/work/calls.tsv" | tr -d ' ') records read"
 
 # The report has to describe the same sources, and run_all.sh redoes this step

@@ -95,9 +95,9 @@ die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 [[ -n $CHROMS ]] || CHROMS=$(seq 1 22)
 
 for t in plink2 bcftools SHAPEIT5_phase_common; do
-  command -v $t >/dev/null 2>&1 || die "$t not found. Install with:
-  conda create -n rfmix -c bioconda -c conda-forge rfmix shapeit5 bcftools plink2
-then activate it:  conda activate rfmix"
+  command -v $t >/dev/null 2>&1 || die "$t not found. Run:
+  conda env update -n genome-pipeline -f environment.yml
+  conda activate genome-pipeline"
 done
 
 mkdir -p "$OUTDIR" "$REPO_DIR/reference/genetic_map"
@@ -237,9 +237,17 @@ fi
 log "panel names chromosomes as '$CHROM_STYLE'; using $(basename "$MAPSRC")"
 
 # ------------------------------------------------------------ per chromosome
+# A chromosome is finished when its index is there, because that is written
+# last, and when it holds exactly the people in sample_map.tsv. The file alone
+# proves neither: stopping the phasing leaves a cut-off one behind.
+source "$SCRIPT_DIR/lib/files.sh"
+phased_ready() {
+  [[ -s "$1.phased.bcf" && -s "$1.phased.bcf.csi" && -s "$1.gmap" ]] \
+    && same_lines <(bcftools query -l "$1.phased.bcf" 2>/dev/null) <(cut -f1 "$OUTDIR/sample_map.tsv")
+}
 for c in $CHROMS; do
   OUT="$OUTDIR/chr${c}"
-  if [[ $FORCE -eq 0 && -s "$OUT.phased.bcf" ]]; then
+  if [[ $FORCE -eq 0 ]] && phased_ready "$OUT"; then
     log "chr$c already phased, skipping (-F redoes it)"
     continue
   fi
@@ -302,8 +310,11 @@ for c in $CHROMS; do
 
   log "chr$c: phasing $N_REF individuals (the slow part)"
   SHAPEIT5_phase_common --input "$OUT.sites.vcf.gz" --map "$OUT.gmap" \
-    --region "$c" --output "$OUT.phased.bcf" --thread "$THREADS" \
+    --region "$c" --output "$OUTDIR/.unfinished.chr${c}.bcf" --thread "$THREADS" \
     >"$OUT.phase.log" 2>&1 || die "phasing failed for chr$c; see $OUT.phase.log"
+  rm -f "$OUT.phased.bcf.csi"
+  mv "$OUTDIR/.unfinished.chr${c}.bcf" "$OUT.phased.bcf"
+  rm -f "$OUTDIR/.unfinished.chr${c}.bcf"*
   bcftools index -f "$OUT.phased.bcf"
   rm -f "$OUT.sites.vcf.gz" "$OUT.sites.vcf.gz.tbi"
   log "chr$c: done -> $OUT.phased.bcf"

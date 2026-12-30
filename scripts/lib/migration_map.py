@@ -57,7 +57,12 @@ def read_places(path):
     return places
 
 
+SKIP = set()          # result folders whose contents belong to another run
+
+
 def read_tsv(path):
+    if SKIP & set(os.path.normpath(path).split(os.sep)):
+        return []
     if not os.path.exists(path):
         return []
     with open(path, encoding="utf-8") as fh:
@@ -529,8 +534,10 @@ def main():
     ap.add_argument("--world", default=os.path.join(repo, "resources", "world_land.json"))
     ap.add_argument("--home", default="", help='"lat,lon,Name" — where you are from')
     ap.add_argument("--sample", default="")
+    ap.add_argument("--skip", default="", help="result folders to leave out, space-separated")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
+    SKIP.update(a.skip.split())
 
     if a.home:
         f = a.home.split(",", 2)

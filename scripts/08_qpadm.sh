@@ -26,6 +26,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(dirname "$SCRIPT_DIR")"
 PYTHON=${PYTHON:-python3}
 RLIB="$REPO_DIR/.rlib"
+ADMIXTOOLS_COMMIT="8f8459011dbbb088b4c8f466319826f407256845"   # 2.0.10
 
 DV="https://dataverse.harvard.edu/api/access/datafile"
 GENO_ID=13994808
@@ -120,15 +121,28 @@ if [[ $INSTALL -eq 1 ]]; then
     fi
   fi
 
-  log "installing ADMIXTOOLS2 into $RLIB (this takes a few minutes)"
+  # The version is pinned, so the same results come back next year. Its
+  # dependencies are in environment.yml; any that are missing are fetched
+  # from CRAN.
+  log "installing ADMIXTOOLS2 ${ADMIXTOOLS_COMMIT:0:10} into $RLIB (this takes a few minutes)"
+  TARBALL="$(mktemp -d)/admixtools.tar.gz"
+  trap 'rm -f "$MK"; rm -rf "$(dirname "$TARBALL")"' EXIT
+  curl -fL --retry 3 -o "$TARBALL" "https://codeload.github.com/uqrmaie1/admixtools/tar.gz/$ADMIXTOOLS_COMMIT" \
+    || die "could not download ADMIXTOOLS2 from GitHub"
   R_LIBS_USER="$RLIB" R_MAKEVARS_USER="$MK" Rscript -e '
-    .libPaths(Sys.getenv("R_LIBS_USER"))
+    lib <- Sys.getenv("R_LIBS_USER"); .libPaths(c(lib, .libPaths()))
     options(repos = c(CRAN = "https://cloud.r-project.org"))
-    if (!requireNamespace("remotes", quietly = TRUE)) install.packages("remotes")
-    remotes::install_github("uqrmaie1/admixtools", upgrade = "never", dependencies = TRUE)
+    need <- c("Rcpp", "RcppArmadillo", "abind", "cli", "crayon", "cubelyr", "data.tree", "digest",
+              "doParallel", "dplyr", "foreach", "furrr", "future", "ggplot2", "igraph", "jsonlite",
+              "lobstr", "magrittr", "parallelly", "pgenlibr", "quadprog", "purrr", "readr", "rlang",
+              "stringi", "stringr", "tibble", "tidyr")
+    gone <- need[!vapply(need, requireNamespace, logical(1), quietly = TRUE)]
+    if (length(gone)) install.packages(gone, lib = lib)
+    install.packages(commandArgs(TRUE)[1], lib = lib, repos = NULL, type = "source",
+                     INSTALL_opts = "--no-docs")
     if (!requireNamespace("admixtools", quietly = TRUE)) quit(status = 1)
     cat("admixtools", as.character(packageVersion("admixtools")), "installed\n")
-  ' || die "the install failed; the log above says why"
+  ' "$TARBALL" || die "the install failed; the log above says why"
   log "done. Now run: bash scripts/$(basename "$0") -i YOUR.vcf.gz"
   exit 0
 fi
@@ -152,6 +166,8 @@ if ! R_LIBS_USER="$RLIB" Rscript -e '
 fi
 
 mkdir -p "$OUTDIR/work" "$PANELDIR"
+# An earlier run's answers must not outlive a run that stops half way.
+rm -f "$OUTDIR/models.tsv" "$OUTDIR/weights.tsv" "$OUTDIR/about.txt" "$OUTDIR/report.html"
 
 # ------------------------------------------------------------ build panel
 # The builder selects individuals from a region file. Generate one from the
@@ -225,15 +241,16 @@ PREFIX=""
 [[ $CHR_STYLE == chr* ]] && PREFIX="chr"
 
 CALLS="$OUTDIR/work/calls.tsv"
-if [[ ! -s $CALLS ]]; then
-  log "Reading your genotypes at the panel's sites (sample: $SAMPLE)"
-  awk -v p="$PREFIX" 'BEGIN {OFS="\t"} {print p$1, $4}' "$PANELDIR/raw/ref.bim" \
-    | sort -k1,1 -k2,2n > "$OUTDIR/work/sites.tsv"
-  bcftools query -s "$SAMPLE" -T "$OUTDIR/work/sites.tsv" \
-    -f '%CHROM\t%POS\t%REF\t%ALT\t%FILTER\t[%GT]\n' "$INPUT" > "$CALLS"
-  log "  $(wc -l < "$CALLS" | tr -d ' ') records read"
+awk -v p="$PREFIX" 'BEGIN {OFS="\t"} {print p$1, $4}' "$PANELDIR/raw/ref.bim" \
+  | sort -k1,1 -k2,2n > "$OUTDIR/work/sites.tsv"
+KEY=$(genome_key "$INPUT" "$SAMPLE") || die "could not identify the sample in $INPUT"
+if FOUND=$(find_calls "$REPO_DIR/results/$NAME" "$OUTDIR/work/sites.tsv" "$KEY"); then
+  CALLS=$FOUND
+  log "Reusing $(wc -l < "$CALLS" | tr -d ' ') records read from this genome at the same sites"
 else
-  log "Reusing $(wc -l < "$CALLS" | tr -d ' ') cached records"
+  log "Reading your genotypes at the panel's sites (sample: $SAMPLE)"
+  read_calls "$INPUT" "$SAMPLE" "$OUTDIR/work/sites.tsv" "$CALLS" || die "could not read your genotypes from $INPUT"
+  log "  $(wc -l < "$CALLS" | tr -d ' ') records read"
 fi
 
 # ------------------------------------------------------- assemble and run

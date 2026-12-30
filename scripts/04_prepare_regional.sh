@@ -195,6 +195,10 @@ N_REG=$(awk -F'\t' 'NR>1 {print $2}' "$OUTDIR/prepared/labels.tsv" | sort -u | w
   echo -e "related_removed\t$(( KEEP_RELATED == 0 ? 1 : 0 ))"
 } > "$OUTDIR/prepared/panel_info.tsv"
 
+# run_all.sh rebuilds the panel when the region file no longer matches this.
+"$PYTHON" -I -c 'import hashlib, sys; print(hashlib.sha256(open(sys.argv[1], "rb").read()).hexdigest())' \
+  "$REGION_FILE" > "$OUTDIR/prepared/region_file.sha256"
+
 cat >&2 <<EOF
 
 Regional panel ready: $OUTDIR/prepared

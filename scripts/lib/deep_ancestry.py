@@ -31,8 +31,8 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from ancestry import (Bed, admixture_em, log, match_genotypes,  # noqa: E402
-                      reference_bases)
+from ancestry import (Bed, admixture_em, discard, log, match_genotypes,  # noqa: E402
+                      reference_bases, require_overlap)
 
 
 def die(msg):
@@ -169,6 +169,7 @@ def main():
     ap.add_argument("--seed", type=int, default=20261220)
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
+    discard(a.out, "deep_proportions.tsv", "results.json", "summary.txt", "pca_deep.tsv", "nearest_sources.tsv")
 
     log("Loading the ancient source panel...")
     src = Bed(os.path.join(a.sources, "ref"))
@@ -244,6 +245,7 @@ def main():
     counts = pd.Series(status).value_counts()
     pd.DataFrame({"status": counts.index, "sites": counts.to_numpy()}).to_csv(
         os.path.join(a.out, "site_matching.tsv"), sep="\t", index=False)
+    require_overlap(bim_shared["chrom"], status)
 
     usable = enough & (gu >= 0)
     log(f"Sites used for the proportions: {int(usable.sum())}")

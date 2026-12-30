@@ -112,6 +112,7 @@ if ! R_LIBS_USER="$RLIB" Rscript -e '
 fi
 
 mkdir -p "$OUTDIR/work" "$PANELDIR"
+rm -f "$OUTDIR/neanderthal.tsv" "$OUTDIR/summary.txt"     # never leave an earlier run's answer
 
 # ------------------------------------------------------------ build panel
 if [[ $FORCE -eq 1 || ! -s "$PANELDIR/raw/ref.bed" ]]; then
@@ -160,56 +161,36 @@ log "Panel: $(wc -l < "$PANELDIR/raw/ref.fam" | tr -d ' ') individuals, \
 $(wc -l < "$PANELDIR/raw/ref.bim" | tr -d ' ') variants (unpruned)"
 
 # -------------------------------------------------------- read your genome
-CALLS="$OUTDIR/work/calls.tsv"
-# Look for genotypes another step already read -- but only at THESE sites.
-# Steps 3, 4 and 5 cache calls at their own panels' variants (99,071 and
-# 69,584), and a file from one of those would line up with nothing here while
-# looking perfectly valid. The sibling sites.tsv records which positions were
-# asked for, so match its length against this panel's before trusting it.
-if [[ ! -s $CALLS ]]; then
-  want=$(wc -l < "$PANELDIR/raw/ref.bim" | tr -d ' ')
-  for other in "$REPO_DIR/results/$NAME"/*/work/calls.tsv; do
-    [[ -s $other ]] || continue
-    [[ $other -ef $CALLS ]] && continue
-    sites="$(dirname "$other")/sites.tsv"
-    [[ -s $sites ]] || continue
-    have=$(wc -l < "$sites" | tr -d ' ')
-    [[ $have -eq $want ]] || continue
-    step=$(basename "$(dirname "$(dirname "$other")")")
-    log "Reusing genotypes at the same $want sites, read earlier by $step"
-    cp "$other" "$CALLS"
-    break
-  done
-fi
-if [[ ! -s $CALLS && -z $INPUT ]]; then
-  die "no cached genotypes for '$NAME'; give -i YOUR.vcf.gz"
-fi
-
-if [[ -z $SAMPLE && -n $INPUT ]]; then
-  # awk reads the whole list: `head -1` would exit early, bcftools would get
-  # SIGPIPE, and `set -o pipefail` would kill this script without a message.
-  SAMPLE=$(bcftools query -l "$INPUT" | awk 'NR == 1 {print}')
-  [[ -n $SAMPLE ]] || die "no samples in $INPUT"
-fi
+# Steps 8 and 9 read the same variant set, so step 8's file will do -- if its
+# note says it came from this genome, this sample and these sites.
+source "$SCRIPT_DIR/lib/files.sh"
+SITES="$OUTDIR/work/sites.tsv"
+CALLS=""; KEY=""
 if [[ -n $INPUT ]]; then
-  bcftools query -l "$INPUT" | awk -v s="$SAMPLE" '$0 == s {f = 1} END {exit !f}' \
-    || die "sample '$SAMPLE' is not in $INPUT"
+  KEY=$(genome_key "$INPUT" "$SAMPLE") || die "could not identify the sample in $INPUT"
+  SAMPLE=${KEY#*$'\t'}
 fi
-[[ -n $SAMPLE ]] || SAMPLE="$NAME"
-
-if [[ ! -s $CALLS ]]; then
+for PREFIX in chr ""; do
+  awk -v p="$PREFIX" 'BEGIN {OFS="\t"} {print p$1, $4}' "$PANELDIR/raw/ref.bim" \
+    | sort -k1,1 -k2,2n > "$SITES"
+  CALLS=$(find_calls "$REPO_DIR/results/$NAME" "$SITES" "$KEY") && break
+done
+if [[ -n $CALLS ]]; then
+  log "Reusing $(wc -l < "$CALLS" | tr -d ' ') records read at the same sites: $CALLS"
+  [[ -n $SAMPLE ]] || SAMPLE=$(cut -f2 "$CALLS.from")
+elif [[ -z $INPUT ]]; then
+  die "no cached genotypes for '$NAME'; give -i YOUR.vcf.gz"
+else
   CHR_STYLE=$(bcftools view -h "$INPUT" \
     | awk -F'[=,]' '/^##contig/ && !seen {print $3; seen = 1}')
   PREFIX=""
   [[ $CHR_STYLE == chr* ]] && PREFIX="chr"
   log "Reading your genotypes at the panel's sites (sample: $SAMPLE)"
   awk -v p="$PREFIX" 'BEGIN {OFS="\t"} {print p$1, $4}' "$PANELDIR/raw/ref.bim" \
-    | sort -k1,1 -k2,2n > "$OUTDIR/work/sites.tsv"
-  bcftools query -s "$SAMPLE" -T "$OUTDIR/work/sites.tsv" \
-    -f '%CHROM\t%POS\t%REF\t%ALT\t%FILTER\t[%GT]\n' "$INPUT" > "$CALLS"
+    | sort -k1,1 -k2,2n > "$SITES"
+  CALLS="$OUTDIR/work/calls.tsv"
+  read_calls "$INPUT" "$SAMPLE" "$SITES" "$CALLS" || die "could not read your genotypes from $INPUT"
   log "  $(wc -l < "$CALLS" | tr -d ' ') records read"
-else
-  log "Reusing $(wc -l < "$CALLS" | tr -d ' ') cached records"
 fi
 
 # ------------------------------------------------------- assemble and run

@@ -5,8 +5,9 @@
 #   bash scripts/run_all.sh -i YOUR.vcf.gz -o "Your Name"
 #
 # That is the whole thing. It picks up where it left off, so you can stop it
-# and run it again; a step whose output already exists is skipped unless you
-# pass -F.
+# and run it again. A step is skipped only when its results are proven to come
+# from this very file (by SHA-256), this sample, this profile and the reference
+# panel in use now. See scripts/lib/provenance.py.
 #
 # Pick a profile with -p:
 #
@@ -43,6 +44,8 @@ SAMPLE=""
 PROFILE="global"
 THREADS=4
 FORCE=0
+FORCE_REFS=0
+LEAVE_OUT=""
 DRYRUN=0
 STOP_ON_ERROR=0
 
@@ -56,7 +59,10 @@ Usage: bash scripts/run_all.sh -i YOUR.vcf.gz -o "Your Name" [options]
   -n NAME   Folder name under results/ (default: the VCF's file name)
   -s ID     Sample to analyse if the VCF holds several (default: the first)
   -t N      Threads (default: 4)
-  -F        Redo every step, even ones already finished
+  -F        Start again: delete everything in results/NAME, intermediate files
+            included, and redo every step. Shared reference panels are kept
+  -R        Rebuild the shared reference panels too (slow: ~10 hours)
+  -x STEPS  Leave steps out, e.g. -x "10 11" to go without local ancestry
   -d        Show the plan and exit without running anything
   -e        Stop at the first failure instead of carrying on
   -h        This message
@@ -77,7 +83,7 @@ Building them yourself is worth running overnight, plugged in and awake:
 EOF
 }
 
-while getopts ":i:o:p:n:s:t:Fdeh" opt; do
+while getopts ":i:o:p:n:s:t:x:FRdeh" opt; do
   case $opt in
     i) INPUT=$OPTARG ;;
     o) OWNER=$OPTARG ;;
@@ -86,6 +92,8 @@ while getopts ":i:o:p:n:s:t:Fdeh" opt; do
     s) SAMPLE=$OPTARG ;;
     t) THREADS=$OPTARG ;;
     F) FORCE=1 ;;
+    R) FORCE_REFS=1 ;;
+    x) LEAVE_OUT=$OPTARG ;;
     d) DRYRUN=1 ;;
     e) STOP_ON_ERROR=1 ;;
     h) usage; exit 0 ;;
@@ -111,28 +119,26 @@ source "$CONF"
 if [[ -z $NAME ]]; then
   NAME=$(basename "$INPUT"); NAME=${NAME%%.*}
 fi
+[[ $NAME != */* && $NAME != .* ]] || die "-n is a folder name, not a path: $NAME"
 RESULTS="results/$NAME"
-mkdir -p "$RESULTS"
+command -v python3 >/dev/null 2>&1 || die "python3 not found. Run: conda activate genome-pipeline"
+prov() { python3 -I scripts/lib/provenance.py "$@"; }
 
-# ------------------------------------------------------------------ the plan
-# Each entry: step number, label, the output that proves it finished, command.
-step_outputs() {
-  case $1 in
-    1)  echo "$RESULTS/01_explore/summary.txt" ;;
-    2)  echo "reference/hgdp1kgp/prepared/labels.tsv" ;;
-    3)  echo "$RESULTS/03_ancestry/ancestry_proportions.tsv" ;;
-    4)  echo "reference/aadr_${PROFILE}/prepared/selection.tsv" ;;
-    4b) echo "$RESULTS/04_regional/ancestry_proportions.tsv" ;;
-    5)  echo "$RESULTS/05_deep_ancestry/summary.txt" ;;
-    7)  echo "$RESULTS/07_countries/by_country.tsv" ;;
-    7b) echo "$RESULTS/07_countries_regional/by_country.tsv" ;;
-    8)  echo "$RESULTS/08_qpadm/models.tsv" ;;
-    9)  echo "$RESULTS/09_archaic/summary.txt" ;;
-    10) echo "reference/local_ancestry/chr22.phased.bcf" ;;
-    11) echo "$RESULTS/11_local_ancestry/segments.tsv" ;;
-    12) echo "$RESULTS/12_maps/maps.html" ;;
-  esac
-}
+KEPT=""
+for s in $STEPS; do [[ " $LEAVE_OUT " == *" $s "* ]] || KEPT="$KEPT $s"; done
+STEPS=${KEPT# }
+
+# ------------------------------------------------------------- whose genome?
+# The whole file is hashed, every time: a name, a path or a date can belong to
+# two different people. The answer is handed to each step so it is done once.
+log "identifying your genome (reads the whole file, a few seconds per GB)"
+KEY=$(prov genome "$INPUT" ${SAMPLE:+"$SAMPLE"}) || exit 1
+GENOME=${KEY%%$'\t'*}
+SAMPLE=${KEY#*$'\t'}          # from here on every step is told the sample
+PIPELINE_GENOME_ID=$(python3 -I -c 'import os, sys
+p = os.path.abspath(sys.argv[1]); s = os.stat(p)
+print(p, s.st_size, s.st_mtime_ns, sys.argv[2], sep="\t")' "$INPUT" "$GENOME")
+export PIPELINE_GENOME_ID
 
 step_label() {
   case $1 in
@@ -155,72 +161,52 @@ step_label() {
 REGION_NAME=""
 [[ -n ${REGION_FILE:-} ]] && { REGION_NAME=$(basename "$REGION_FILE"); REGION_NAME=${REGION_NAME%.tsv}; }
 
+# %q keeps spaces, quotes and apostrophes in a path from being read as code.
+q() { printf '%q' "$1"; }
+YOU="-i $(q "$INPUT") -n $(q "$NAME") -s $(q "$SAMPLE")"
+REGIONAL_REF="reference/aadr_${PROFILE}/prepared"
+REBUILD=""; [[ $FORCE_REFS -eq 1 ]] && REBUILD=" -F"
+
 step_command() {
   case $1 in
-    1)  echo "bash scripts/01_explore_vcf.sh -i '$INPUT' -n '$NAME' ${SAMPLE:+-s '$SAMPLE'} -t $THREADS" ;;
+    1)  echo "bash scripts/01_explore_vcf.sh $YOU -t $THREADS" ;;
     2)  echo "bash scripts/02_prepare_reference.sh" ;;
-    3)  echo "bash scripts/03_ancestry.sh -i '$INPUT' -n '$NAME' ${SAMPLE:+-s '$SAMPLE'}" ;;
-    4)  echo "bash scripts/04_prepare_regional.sh -r '$REGION_FILE' -d reference/aadr_${PROFILE} -t $THREADS" ;;
-    4b) echo "bash scripts/03_ancestry.sh -i '$INPUT' -n '$NAME' ${SAMPLE:+-s '$SAMPLE'} -r reference/aadr_${PROFILE}/prepared -o '$RESULTS/04_regional'" ;;
-    5)  echo "bash scripts/05_deep_ancestry.sh -i '$INPUT' -n '$NAME' ${SAMPLE:+-s '$SAMPLE'} -r reference/aadr_${PROFILE}/prepared -S '$SOURCES'" ;;
-    7)  echo "bash scripts/07_countries.sh -n '$NAME' -i '$INPUT' ${SAMPLE:+-s '$SAMPLE'} -t $THREADS" ;;
-    7b) echo "bash scripts/07_countries.sh -n '$NAME' -r reference/aadr_${PROFILE}/prepared -c '$RESULTS/04_regional/work/calls_at_reference_sites.tsv' -o '$RESULTS/07_countries_regional'" ;;
-    8)  echo "bash scripts/08_qpadm.sh -i '$INPUT' -n '$NAME' -m '$QPADM_FILE' ${SAMPLE:+-s '$SAMPLE'}" ;;
-    9)  echo "bash scripts/09_archaic.sh -i '$INPUT' -n '$NAME' ${SAMPLE:+-s '$SAMPLE'}" ;;
-    10) echo "bash scripts/10_prepare_local_ref.sh -g '${RFMIX_GROUPS}' -t $THREADS" ;;
-    11) echo "bash scripts/11_local_ancestry.sh -i '$INPUT' -n '$NAME' ${SAMPLE:+-s '$SAMPLE'} -t $THREADS" ;;
-    12) echo "bash scripts/12_maps.sh -n '$NAME' -s '$NAME'" ;;
+    3)  echo "bash scripts/03_ancestry.sh $YOU" ;;
+    4)  echo "bash scripts/04_prepare_regional.sh -r $(q "$REGION_FILE") -d reference/aadr_${PROFILE} -t $THREADS$REBUILD$REGION_CHANGED" ;;
+    4b) echo "bash scripts/03_ancestry.sh $YOU -r $REGIONAL_REF -o $(q "$RESULTS/04_regional")" ;;
+    5)  echo "bash scripts/05_deep_ancestry.sh $YOU -r $REGIONAL_REF -S $(q "$SOURCES")" ;;
+    7)  echo "bash scripts/07_countries.sh $YOU" ;;
+    7b) echo "bash scripts/07_countries.sh $YOU -r $REGIONAL_REF -o $(q "$RESULTS/07_countries_regional")" ;;
+    8)  echo "bash scripts/08_qpadm.sh $YOU -m $(q "$QPADM_FILE")" ;;
+    9)  echo "bash scripts/09_archaic.sh $YOU" ;;
+    10) echo "bash scripts/10_prepare_local_ref.sh -g $(q "$RFMIX_GROUPS") -t $THREADS$REBUILD" ;;
+    11) echo "bash scripts/11_local_ancestry.sh $YOU -t $THREADS" ;;
+    12) echo "bash scripts/12_maps.sh -n $(q "$NAME") -s $(q "$NAME") -x $(q "${NOT_OURS:-}")" ;;
   esac
 }
-
-# Step 4's output folder is named after the region file, not the profile.
-if [[ -n $REGION_NAME ]]; then
-  step_outputs() {
-    case $1 in
-      1)  echo "$RESULTS/01_explore/summary.txt" ;;
-      2)  echo "reference/hgdp1kgp/prepared/labels.tsv" ;;
-      3)  echo "$RESULTS/03_ancestry/ancestry_proportions.tsv" ;;
-      4)  echo "reference/aadr_${PROFILE}/prepared/selection.tsv" ;;
-    4b) echo "$RESULTS/04_regional/ancestry_proportions.tsv" ;;
-      5)  echo "$RESULTS/05_deep_ancestry/summary.txt" ;;
-      7)  echo "$RESULTS/07_countries/by_country.tsv" ;;
-    7b) echo "$RESULTS/07_countries_regional/by_country.tsv" ;;
-      8)  echo "$RESULTS/08_qpadm/models.tsv" ;;
-      9)  echo "$RESULTS/09_archaic/summary.txt" ;;
-      10) echo "reference/local_ancestry/chr22.phased.bcf" ;;
-      11) echo "$RESULTS/11_local_ancestry/segments.tsv" ;;
-      12) echo "$RESULTS/12_maps/maps.html" ;;
-    esac
-  }
-fi
 
 rule
 echo "  genome   $INPUT" >&2
 echo "  name     $NAME" >&2
 echo "  report   $OWNER" >&2
+echo "  sample   $SAMPLE" >&2
 echo "  profile  $PROFILE -- ${DESCRIPTION:-}" >&2
+[[ -z $LEAVE_OUT ]] || echo "  without  step(s) $LEAVE_OUT" >&2
 rule
-# Step 5 done with another profile's ancient sources is not done for this one.
-# Results from before the list was recorded were made with west_eurasia_full.
-other_sources() {
-  [[ $1 == 5 && -s "$RESULTS/05_deep_ancestry/summary.txt" ]] || return 1
-  local used=west_eurasia_full
-  [[ -s "$RESULTS/05_deep_ancestry/source_list.txt" ]] && used=$(cat "$RESULTS/05_deep_ancestry/source_list.txt")
-  [[ $used != "$SOURCES" ]]
-}
-PLANNED=(); SKIPPED=()
-for s in $STEPS; do
-  out=$(step_outputs "$s")
-  # The maps draw on the steps before them and take seconds, so they are
-  # redrawn whenever one of those runs again.
-  if [[ $FORCE -eq 0 && -s $out ]] && ! other_sources "$s" && [[ ! ( $s == 12 && ${#PLANNED[@]} -gt 0 ) ]]; then
-    SKIPPED+=("$s")
-    printf '  [skip] step %-3s %s\n' "$s" "$(step_label "$s")" >&2
+ABOUT=(--results "$RESULTS" --input "$INPUT" --sample "$SAMPLE" --profile "$PROFILE")
+PLAN=$(prov plan "${ABOUT[@]}" --steps "$STEPS" \
+  $([[ $FORCE -eq 1 ]] && echo --force) $([[ $FORCE_REFS -eq 1 ]] && echo --force-references)) || exit 1
+PLANNED=(); REGION_CHANGED=""
+while IFS=$'\t' read -r s what why; do
+  [[ -n $s ]] || continue
+  if [[ $what == skip ]]; then
+    printf '  [skip] step %-3s %-45s %s\n' "$s" "$(step_label "$s")" "$why" >&2
   else
     PLANNED+=("$s")
-    printf '  [run ] step %-3s %s\n' "$s" "$(step_label "$s")" >&2
+    printf '  [run ] step %-3s %-45s %s\n' "$s" "$(step_label "$s")" "$why" >&2
+    [[ $s == 4 && $why == *"region file changed"* ]] && REGION_CHANGED=" -F"
   fi
-done
+done <<< "$PLAN"
 printf '  [run ] report  build the single HTML page\n' >&2
 rule
 
@@ -274,31 +260,30 @@ for s in "${PLANNED[@]:-}"; do
     esac
   done
 done
-command -v python3 >/dev/null 2>&1 || MISSING="$MISSING python3"
+# The R package is not a command, so ask R for it. Steps 8 and 9 need it.
+case " ${PLANNED[*]:-} " in
+  *" 8 "*|*" 9 "*)
+    if command -v Rscript >/dev/null 2>&1 && ! R_LIBS_USER="$REPO_DIR/.rlib" Rscript -e '
+         .libPaths(c(Sys.getenv("R_LIBS_USER"), .libPaths()))
+         quit(status = if (requireNamespace("admixtools", quietly = TRUE)) 0 else 1)' >/dev/null 2>&1; then
+      MISSING="$MISSING ADMIXTOOLS2"
+    fi ;;
+esac
 
 if [[ -n ${MISSING// /} ]]; then
   echo >&2
   echo "  Missing tools:$MISSING" >&2
   echo >&2
-  case "$MISSING" in
-    *rfmix*|*SHAPEIT5*)
-      echo "  rfmix and SHAPEIT5 live in their own conda environment, because" >&2
-      echo "  they conflict with the main one. Create it once:" >&2
-      echo >&2
-      echo "    conda create -n rfmix -c bioconda -c conda-forge rfmix shapeit5 bcftools plink2" >&2
-      echo >&2
-      echo "  Then put both environments on PATH for this run:" >&2
-      echo >&2
-      echo "    conda activate genome-pipeline" >&2
-      echo "    export PATH=\"\$(conda info --base)/envs/rfmix/bin:\$PATH\"" >&2
-      echo >&2
-      echo "  Or skip local ancestry for now: everything else still runs, and" >&2
-      echo "  the report will say which analyses are missing." >&2
-      ;;
-    *)
-      echo "  conda env create -f environment.yml && conda activate genome-pipeline" >&2
-      ;;
-  esac
+  echo "  Everything comes from one environment plus one R package:" >&2
+  echo >&2
+  echo "    conda env update -n genome-pipeline -f environment.yml" >&2
+  echo "    conda activate genome-pipeline" >&2
+  [[ $MISSING != *Rscript* && $MISSING != *ADMIXTOOLS2* ]] || echo "    bash scripts/08_qpadm.sh -I" >&2
+  echo >&2
+  echo "  Or go without the steps that need them:" >&2
+  case "$MISSING" in *rfmix*|*SHAPEIT5*) echo "    -x \"10 11\"   no local ancestry" >&2 ;; esac
+  case "$MISSING" in *Rscript*|*ADMIXTOOLS2*) echo "    -x \"8 9\"     no qpAdm, no Neanderthal ancestry" >&2 ;; esac
+  echo "  The report says which analyses are missing." >&2
   echo >&2
   [[ $DRYRUN -eq 1 ]] || die "install what is missing, then run this again"
 fi
@@ -307,19 +292,34 @@ if [[ $DRYRUN -eq 1 ]]; then
   echo >&2
   echo "Dry run. The commands that would run:" >&2
   for s in "${PLANNED[@]:-}"; do [[ -n $s ]] && echo "  $(step_command "$s")" >&2; done
-  echo "  python3 scripts/build_ancestry_report.py --name '$NAME' --owner '$OWNER' --profile '$PROFILE'" >&2
+  echo "  python3 scripts/build_ancestry_report.py --name $(q "$NAME") --owner $(q "$OWNER") --profile $PROFILE" >&2
   exit 0
 fi
 
 # ------------------------------------------------------------------- run it
+# -F means nothing personal survives: a kept intermediate would quietly feed
+# the old genotypes into the new run. Only folders the pipeline makes go.
+if [[ $FORCE -eq 1 && -d $RESULTS ]]; then
+  log "-F: deleting the earlier results and intermediate files in $RESULTS"
+  for d in .provenance 01_explore 03_ancestry 04_regional 05_deep_ancestry 07_countries \
+           07_countries_regional 08_qpadm 09_archaic 11_local_ancestry 12_maps; do
+    rm -rf "${RESULTS:?}/$d"
+  done
+  rm -f "$RESULTS/ancestry_report.json" "$RESULTS/ancestry_report.html"
+fi
+mkdir -p "$RESULTS"
+prov claim "${ABOUT[@]}" || die "could not write to $RESULTS"
+
 FAILED=()
 START=$(date +%s)
 for s in "${PLANNED[@]:-}"; do
   [[ -n $s ]] || continue
   rule
   log "step $s: $(step_label "$s")"
+  rm -f "$RESULTS/.provenance/step_$s.json"      # unproven until it finishes
+  [[ $s == 12 ]] && NOT_OURS=$(prov invalid --results "$RESULTS" --profile "$PROFILE")
   cmd=$(step_command "$s")
-  if eval "$cmd"; then
+  if eval "$cmd" && { case $s in 2|4|10) true ;; *) prov stamp "${ABOUT[@]}" --step "$s" ;; esac; }; then
     log "step $s finished"
   else
     log "step $s FAILED"
@@ -330,8 +330,8 @@ for s in "${PLANNED[@]:-}"; do
   fi
 done
 
-# The report is built from whatever exists. A step that failed or was never
-# run shows as "Analysis pending" rather than being guessed at.
+# The report is built only from results proven to be this genome's. A step that
+# failed or was never run shows as "Analysis pending" rather than guessed at.
 rule
 log "building the report"
 if python3 scripts/build_ancestry_report.py --name "$NAME" --owner "$OWNER" --profile "$PROFILE"; then
@@ -350,6 +350,5 @@ if [[ ${#FAILED[@]} -gt 0 ]]; then
   rule
   exit 1
 fi
-FIRST=${OWNER%% *}
-echo "  open reports/${FIRST}s_Genome.html" >&2
+echo "  open $(cat "$RESULTS/report_path.txt")" >&2
 rule

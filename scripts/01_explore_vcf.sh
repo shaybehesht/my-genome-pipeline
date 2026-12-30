@@ -77,7 +77,10 @@ VCF="$INPUT"
 if [[ $FILE_FORMAT == *gzip-compressed* && $FILE_FORMAT != *BGZF* ]]; then
   log "File is plain gzip, not bgzip, so it cannot be indexed. Writing a bgzipped copy to the output folder."
   VCF="$OUTDIR/$NAME.bgzf.vcf.gz"
+  source "$SCRIPT_DIR/lib/files.sh"
+  rm -f "$VCF" "$VCF.from" "$VCF.tbi" "$VCF.csi"
   bcftools view --threads "$THREADS" -Oz -o "$VCF" "$INPUT"
+  genome_key "$INPUT" "" > "$VCF.from"      # step 11 reuses this copy only for this file
 fi
 
 # ---------------------------------------------------------------- 2. Index

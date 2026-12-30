@@ -35,7 +35,7 @@ Usage: bash scripts/$(basename "$0") [-n NAME] [options]
   -o DIR    Output folder (default: results/NAME/07_countries)
   -b N      Bootstrap replicates (default: 100)
   -M N      Minimum reference samples per source (default: 8)
-  -t N      Threads for bcftools, only used with -i (default: 4)
+  -t N      Accepted for compatibility; reading one sample uses one thread
   -h        Show this help
 EOF
 }
@@ -92,47 +92,48 @@ fi
 [[ -n $CMAP ]] && log "Country map: $CMAP" || log "Country map: $REF/selection.tsv"
 
 # ------------------------------------------------------------- the calls file
-if [[ -z $CALLS && -n $NAME ]]; then
-  for cand in "$REPO_DIR/results/$NAME"/*/work/calls_at_reference_sites.tsv \
-              "$REPO_DIR/results/$NAME"/*/work/calls.tsv; do
-    [[ -s $cand ]] || continue
-    # Only a calls file taken at THIS panel's sites can be reused.
-    if [[ -s ${cand%/*}/sites.tsv ]] \
-       && [[ $(wc -l < "${cand%/*}/sites.tsv") -eq $(wc -l < "$REF/ref.bim") ]]; then
-      CALLS=$cand; break
-    fi
+source "$SCRIPT_DIR/lib/files.sh"
+if [[ -n $INPUT ]]; then
+  [[ -f $INPUT ]] || die "file not found: $INPUT"
+  command -v bcftools >/dev/null || die "bcftools not found"
+  [[ -n $NAME ]] || { NAME=$(basename "$INPUT"); NAME=${NAME%%.*}; }
+fi
+[[ -n $OUTDIR ]] || OUTDIR="$REPO_DIR/results/${NAME:-genome}/07_countries"
+mkdir -p "$OUTDIR/work"
+SITES="$OUTDIR/work/sites.tsv"
+
+if [[ -z $CALLS ]]; then
+  # Step 3 writes the chromosome names the way your VCF spells them, so look
+  # under both spellings.
+  KEY=""
+  if [[ -n $INPUT ]]; then
+    KEY=$(genome_key "$INPUT" "$SAMPLE") || die "could not identify the sample in $INPUT"
+    SAMPLE=${KEY#*$'\t'}
+  fi
+  for PREFIX in chr ""; do
+    awk -v p="$PREFIX" 'BEGIN {OFS="\t"} {c = $1; sub(/^chr/, "", c); print p c, $4}' "$REF/ref.bim" \
+      | LC_ALL=C sort -k1,1 -k2,2n > "$SITES"
+    CALLS=$(find_calls "$REPO_DIR/results/$NAME" "$SITES" "$KEY") && break
   done
 fi
 
-if [[ -z $CALLS ]]; then
+if [[ -n $CALLS ]]; then
+  log "Reusing the genotypes read by an earlier step: $CALLS"
+else
   [[ -n $INPUT ]] || die "no calls file found for this panel. Run step 3 against \
 it first, or pass -i YOUR.vcf.gz and this script will read the genotypes itself."
-  [[ -f $INPUT ]] || die "file not found: $INPUT"
-  command -v bcftools >/dev/null || die "bcftools not found"
-  [[ -n $OUTDIR ]] || OUTDIR="$REPO_DIR/results/${NAME:-$(basename "${INPUT%%.*}")}/07_countries"
-  mkdir -p "$OUTDIR/work"
-  if [[ -z $SAMPLE ]]; then
-    SAMPLE=$(bcftools query -l "$INPUT" | awk 'NR == 1 {print}')
-    [[ -n $SAMPLE ]] || die "no samples in $INPUT"
-  fi
   CHR_STYLE=$(bcftools view -h "$INPUT" \
     | awk -F'[=,]' '/^##contig/ && !seen {print $3; seen = 1}')
   PREFIX=""
   [[ $CHR_STYLE == chr* ]] && PREFIX="chr"
   log "Reading your genotypes at the panel's sites (sample: $SAMPLE)"
-  awk -v p="$PREFIX" 'BEGIN {OFS="\t"} {print p$1, $4}' "$REF/ref.bim" \
-    | sort -k1,1 -k2,2n > "$OUTDIR/work/sites.tsv"
-  bcftools query --threads "$THREADS" -s "$SAMPLE" -T "$OUTDIR/work/sites.tsv" \
-    -f '%CHROM\t%POS\t%REF\t%ALT\t%FILTER\t[%GT]\n' "$INPUT" \
-    > "$OUTDIR/work/calls_at_reference_sites.tsv"
+  awk -v p="$PREFIX" 'BEGIN {OFS="\t"} {c = $1; sub(/^chr/, "", c); print p c, $4}' "$REF/ref.bim" \
+    | LC_ALL=C sort -k1,1 -k2,2n > "$SITES"
   CALLS="$OUTDIR/work/calls_at_reference_sites.tsv"
+  read_calls "$INPUT" "$SAMPLE" "$SITES" "$CALLS" || die "could not read your genotypes from $INPUT"
   log "  $(wc -l < "$CALLS" | tr -d ' ') records read"
-else
-  log "Reusing the genotypes read by an earlier step: $CALLS"
 fi
 
-[[ -n $OUTDIR ]] || OUTDIR="$REPO_DIR/results/${NAME:-genome}/07_countries"
-mkdir -p "$OUTDIR"
 LABEL=${NAME:-$SAMPLE}
 
 "$PYTHON" -I "$SCRIPT_DIR/lib/country_ancestry.py" \
